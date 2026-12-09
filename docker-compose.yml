@@ -1,9 +1,590 @@
+
+# docker compose up -d --wait --scale cashflow-worker=3 --scale pv-worker=2
 name: zimmes
 
-include:
-  - path: ./devops/postgres/compose.yml
-  - path: ./devops/nats/compose.yml
-  - path: ./devops/s3/compose.yml
-  - path: ./devops/control-plane/compose.yml
-  - path: ./devops/data-prep/compose.yml
-  - path: ./devops/cashflow/compose.yml
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-docker.io/library/postgres:18.7-alpine}
+    environment: &postgres-env
+      POSTGRES_DB: ${POSTGRES_DB:-control_plane}
+      POSTGRES_USER: ${POSTGRES_USER:-zimmes}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zimmes-local-postgres}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: on-failure
+
+  postgres-migrate:
+    image: ${POSTGRES_IMAGE:-docker.io/library/postgres:18.7-alpine}
+    environment: *postgres-env
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        PGPASSWORD="$$POSTGRES_PASSWORD" psql \
+          --host=postgres --username="$$POSTGRES_USER" --dbname="$$POSTGRES_DB" \
+          --set=ON_ERROR_STOP=1 \
+          --file=/migrations/0001_simple_state_machine.sql \
+          --file=/migrations/0002_finish_on_pv.sql
+    configs:
+      - source: migration-0001
+        target: /migrations/0001_simple_state_machine.sql
+      - source: migration-0002
+        target: /migrations/0002_finish_on_pv.sql
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  nats:
+    image: ${NATS_IMAGE:-docker.io/library/nats:2.15.3-alpine}
+    command: [--config, /etc/nats/nats.conf]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${NATS_PORT:-4222}:4222"
+      - "${BIND_ADDRESS:-127.0.0.1}:${NATS_MONITOR_PORT:-8222}:8222"
+    configs:
+      - source: nats-conf
+        target: /etc/nats/nats.conf
+    volumes:
+      - nats-data:/data
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null "http://127.0.0.1:8222/healthz?js-enabled-only=true"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: on-failure
+
+  redis:
+    image: ${REDIS_IMAGE:-docker.io/library/redis:7-alpine}
+    command: [redis-server, /etc/redis/redis.conf]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+    configs:
+      - source: redis-conf
+        target: /etc/redis/redis.conf
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: on-failure
+
+  localstack:
+    image: ${LOCALSTACK_IMAGE:-docker.io/localstack/localstack:3.8}
+    environment:
+      SERVICES: sqs
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SQS_ENDPOINT_STRATEGY: "off"
+      PERSISTENCE: "1"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:4566:4566"
+    volumes:
+      - localstack-data:/var/lib/localstack
+    healthcheck:
+      test: [CMD-SHELL, "awslocal sqs list-queues >/dev/null"]
+      interval: 3s
+      timeout: 4s
+      retries: 40
+      start_period: 10s
+    restart: on-failure
+
+  sqs-init:
+    image: ${AWS_CLI_IMAGE:-docker.io/amazon/aws-cli:2.40.4}
+    entrypoint: [/bin/sh, -ec]
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_PAGER: ""
+      SQS_VISIBILITY_TIMEOUT: ${SQS_VISIBILITY_TIMEOUT:-1800}
+    command:
+      - |
+        E=http://localstack:4566
+        Q=$$E/000000000000/data-prep-raw-events
+        DLQ=$$E/000000000000/data-prep-raw-events-dlq
+        aws --endpoint-url $$E sqs create-queue --queue-name data-prep-raw-events-dlq >/dev/null
+        ARN=$$(aws --endpoint-url $$E sqs get-queue-attributes --queue-url "$$DLQ" \
+               --attribute-names QueueArn --query 'Attributes.QueueArn' --output text)
+        ATTRS=$$(printf '{"RedrivePolicy":"{\\"deadLetterTargetArn\\":\\"%s\\",\\"maxReceiveCount\\":\\"5\\"}","VisibilityTimeout":"%s"}' "$$ARN" "$$SQS_VISIBILITY_TIMEOUT")
+        if aws --endpoint-url $$E sqs get-queue-url --queue-name data-prep-raw-events >/dev/null 2>&1; then
+          aws --endpoint-url $$E sqs set-queue-attributes --queue-url "$$Q" --attributes "$$ATTRS"
+          echo "SQS queue attributes updated"
+        else
+          aws --endpoint-url $$E sqs create-queue --queue-name data-prep-raw-events --attributes "$$ATTRS" >/dev/null
+          echo "SQS queues created"
+        fi
+        aws --endpoint-url $$E sqs get-queue-attributes --queue-url "$$Q" \
+          --attribute-names VisibilityTimeout RedrivePolicy
+    depends_on:
+      localstack:
+        condition: service_healthy
+    restart: "no"
+
+  s3:
+    image: ${S3_IMAGE:-docker.io/chrislusf/seaweedfs:4.54}
+    command:
+      - mini
+      - -dir=/data
+      - -ip=s3
+      - -ip.bind=0.0.0.0
+      - -s3.port=8333
+      - -s3.port.iceberg=8181
+      - -s3.port.lance=0
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-zimmes-local}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-zimmes-local-s3-secret}
+      S3_TABLE_BUCKET: ${S3_TABLE_BUCKET:-warehouse}
+      WEED_ADMIN_PASSWORD: ${S3_ADMIN_PASSWORD:-}
+      WEED_ADMIN_READONLY_USER: viewer
+      WEED_ADMIN_READONLY_PASSWORD: ${S3_VIEWER_PASSWORD:-}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${S3_PORT:-9000}:8333"
+      - "${BIND_ADDRESS:-127.0.0.1}:${ICEBERG_PORT:-8181}:8181"
+      - "127.0.0.1:${S3_ADMIN_PORT:-12535}:12535"
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS --max-time 2 -o /dev/null http://127.0.0.1:8333/status &&
+          curl -fsS --max-time 2 -o /dev/null
+          "http://127.0.0.1:8181/v1/config?warehouse=$$S3_TABLE_BUCKET"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    stop_grace_period: 30s
+    restart: on-failure
+
+  s3-init:
+    image: ${AWS_CLI_IMAGE:-docker.io/amazon/aws-cli:2.40.4}
+    entrypoint: [/bin/sh, -ec]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-zimmes-local}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-zimmes-local-s3-secret}
+      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_PAGER: ""
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      S3_RAW_BUCKET: ${S3_RAW_BUCKET:-irrbb-raw-local}
+      S3_CURATED_BUCKET: ${S3_CURATED_BUCKET:-irrbb-curated-local}
+      S3_QUARANTINE_BUCKET: ${S3_QUARANTINE_BUCKET:-irrbb-quarantine-local}
+      S3_ARTIFACTS_BUCKET: ${S3_ARTIFACTS_BUCKET:-irrbb-artifacts-local}
+      S3_SCRATCH_BUCKET: ${S3_SCRATCH_BUCKET:-irrbb-scratch-local}
+    command:
+      - |
+        s3api() { aws --endpoint-url http://s3:8333 --cli-connect-timeout 5 --cli-read-timeout 30 s3api "$$@"; }
+        for b in "$$S3_RAW_BUCKET" "$$S3_CURATED_BUCKET" "$$S3_QUARANTINE_BUCKET" "$$S3_ARTIFACTS_BUCKET" "$$S3_SCRATCH_BUCKET"; do
+          if ! s3api head-bucket --bucket "$$b" 2>/dev/null; then
+            if [ "$$AWS_DEFAULT_REGION" = us-east-1 ]; then
+              s3api create-bucket --bucket "$$b"
+            else
+              s3api create-bucket --bucket "$$b" --create-bucket-configuration "LocationConstraint=$$AWS_DEFAULT_REGION"
+            fi
+          fi
+        done
+        s3api put-bucket-versioning --bucket "$$S3_RAW_BUCKET" --versioning-configuration Status=Enabled
+        printf '%s' '{"Rules":[{"ID":"expire-scratch","Status":"Enabled","Filter":{"Prefix":""},"Expiration":{"Days":7},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":7}}]}' > /tmp/lifecycle.json
+        s3api put-bucket-lifecycle-configuration --bucket "$$S3_SCRATCH_BUCKET" --lifecycle-configuration file:///tmp/lifecycle.json
+        s3api list-buckets --query 'Buckets[].Name'
+    depends_on:
+      s3:
+        condition: service_healthy
+    restart: "no"
+
+  control-plane:
+    image: leoagf/control-plane-control-plane:1.0.0
+    environment:
+      DB_DSN: postgres://${POSTGRES_USER:-zimmes}:${POSTGRES_PASSWORD:-zimmes-local-postgres}@postgres:5432/${POSTGRES_DB:-control_plane}?sslmode=disable
+      NATS_URL: nats://nats:4222
+      NATS_STREAM: CONTROL_PLANE
+      NATS_PREFIX: calc
+      S3_ENDPOINT: s3:8333
+      S3_USE_SSL: "false"
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-zimmes-local}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-zimmes-local-s3-secret}
+      S3_CURATED_BUCKET: ${S3_CURATED_BUCKET:-irrbb-curated-local}
+      S3_ARTIFACTS_BUCKET: ${S3_ARTIFACTS_BUCKET:-irrbb-artifacts-local}
+      S3_PREPARED_PREFIX: "source="
+      HTTP_PORT: "8089"
+      RUN_BATCH_SIZE: ${RUN_BATCH_SIZE:-10000}
+      RUN_MAX_BATCHES: ${RUN_MAX_BATCHES:-10000}
+      RUN_MAX_ATTEMPTS: ${RUN_MAX_ATTEMPTS:-3}
+      RUN_LEASE_TTL: ${RUN_LEASE_TTL:-45m}
+      RUN_SCAN_INTERVAL: ${RUN_SCAN_INTERVAL:-1s}
+      RUN_DEFAULT_REPORT_DTTM: ${RUN_DEFAULT_REPORT_DTTM:-1970-01-01}
+      RUN_DEFAULT_CURVES_URI: ${RUN_DEFAULT_CURVES_URI:-s3://${S3_CURATED_BUCKET:-irrbb-curated-local}/curve_snapshots/default/curves.parquet}
+      CURVES_API_URL: ${CURVES_API_URL:-}
+      CURVES_API_KEY: ${CURVES_API_KEY:-}
+      CURVES_API_TIMEOUT: ${CURVES_API_TIMEOUT:-30}
+      CURVES_CACHE_TTL: ${CURVES_CACHE_TTL:-3600}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${CONTROL_PLANE_PORT:-8089}:8089"
+    depends_on:
+      postgres-migrate:
+        condition: service_completed_successfully
+      nats:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8089/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+    stop_grace_period: 30s
+    restart: on-failure
+
+  event-bridge:
+    image: leoagf/data-prep-event-bridge:1.0.0
+    environment:
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SQS_ENDPOINT: http://localstack:4566
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/data-prep-raw-events
+    depends_on:
+      sqs-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+    restart: on-failure
+
+  data-prep:
+    image: leoagf/data-prep-data-prep:1.0.0
+    command: [-config, /config/infrastructure.yml]
+    configs:
+      - source: data-prep-config
+        target: /config/infrastructure.yml
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-zimmes-local}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-zimmes-local-s3-secret}
+      S3_RAW_BUCKET: ${S3_RAW_BUCKET:-irrbb-raw-local}
+      S3_CURATED_BUCKET: ${S3_CURATED_BUCKET:-irrbb-curated-local}
+      S3_QUARANTINE_BUCKET: ${S3_QUARANTINE_BUCKET:-irrbb-quarantine-local}
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/data-prep-raw-events
+      CONTROL_PLANE_URL: http://control-plane:8089/snapshots/prepared
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${DATA_PREP_PORT:-8080}:8080"
+    depends_on:
+      s3-init:
+        condition: service_completed_successfully
+      sqs-init:
+        condition: service_completed_successfully
+      control-plane:
+        condition: service_healthy
+    stop_grace_period: 30s
+    restart: on-failure
+
+  cashflow-worker:
+    image: leoagf/tzummes_team_calculation_worker-calc-service:1.0.0
+    environment:
+      WORKER_BIN: /app/worker
+      RATES_FILE: /app/rates.json
+      NATS_URL: nats://nats:4222
+      NATS_STREAM: CONTROL_PLANE
+      NATS_REQ_SUBJECT: calc.cashflow.tasks
+      NATS_RES_SUBJECT: calc.cashflow.events
+      NATS_CONSUMER: cashflow-worker
+      NATS_ACK_WAIT: ${CF_ACK_WAIT:-30m}
+      NATS_HEARTBEAT_INTERVAL: ${CF_HEARTBEAT:-30s}
+      NATS_MAX_ACK_PENDING: "1"
+      NATS_MAX_DELIVER: ${CF_MAX_DELIVER:-5}
+      S3_ENDPOINT: http://s3:8333
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-zimmes-local}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-zimmes-local-s3-secret}
+      S3_PATH_STYLE: "true"
+      CALC_THREADS: ${CALC_THREADS:-4}
+    depends_on:
+      nats:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+      control-plane:
+        condition: service_healthy
+    stop_grace_period: 30s
+    restart: on-failure
+
+  pv-worker:
+    image: leoagf/tzummes_team_pv_worker-pv-service:1.0.0
+    environment:
+      PV_WORKER_BIN: /app/pv_worker
+      NATS_URL: nats://nats:4222
+      NATS_STREAM: CONTROL_PLANE
+      NATS_REQ_SUBJECT: calc.pv.tasks
+      NATS_RES_SUBJECT: calc.pv.events
+      NATS_CONSUMER: pv-worker
+      PV_MAX_CONCURRENT_TASKS: "5"
+      S3_ENDPOINT: http://s3:8333
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-zimmes-local}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-zimmes-local-s3-secret}
+      S3_PATH_STYLE: "true"
+      S3_CURATED_BUCKET: ${S3_CURATED_BUCKET:-irrbb-curated-local}
+      PV_OUTPUT_PREFIX: ${PV_OUTPUT_PREFIX:-pv_projection}
+      REDIS_ADDR: redis:6379
+      REDIS_ENABLED: "true"
+    depends_on:
+      nats:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      control-plane:
+        condition: service_healthy
+    stop_grace_period: 30s
+    restart: on-failure
+
+  generator:
+    profiles: [gen]
+    image: leoagf/deals-generator-generator:1.0.0
+    environment:
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ENDPOINT: http://s3:8333
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-zimmes-local}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-zimmes-local-s3-secret}
+      S3_USE_PATH_STYLE: "true"
+      S3_RAW_BUCKET: ${S3_RAW_BUCKET:-irrbb-raw-local}
+    configs:
+      - source: portfolio-config
+        target: /config/portfolio.yml
+    volumes:
+      - gen-tmp:/tmp
+    command: ["-config", "/config/portfolio.yml"]
+    depends_on:
+      s3-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  notify:
+    profiles: [smoke]
+    image: ${AWS_CLI_IMAGE:-docker.io/amazon/aws-cli:2.40.4}
+    entrypoint: [/bin/sh, -ec]
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_PAGER: ""
+      S3_RAW_BUCKET: ${S3_RAW_BUCKET:-irrbb-raw-local}
+      SNAPSHOT_ID: ${SNAPSHOT_ID:-}
+      INGEST_DATE: ${INGEST_DATE:-2026-11-28}
+      SOURCE: ${SOURCE:-generator}
+      FILE_NAME: ${FILE_NAME:-portfolio.csv}
+    command:
+      - |
+        if [ -z "$$SNAPSHOT_ID" ]; then
+          echo "SNAPSHOT_ID is required. Example:" >&2
+          echo "  \$$env:SNAPSHOT_ID='e2e-abc123'; docker compose --profile smoke run --rm notify" >&2
+          exit 1
+        fi
+        KEY="source=$${SOURCE}/ingest_date=$${INGEST_DATE}/snapshot_id=$${SNAPSHOT_ID}/$${FILE_NAME}"
+        BODY=$$(printf '{"Records":[{"eventName":"s3:ObjectCreated:Put","s3":{"bucket":{"name":"%s"},"object":{"key":"%s"}}}]}' "$${S3_RAW_BUCKET}" "$$KEY")
+        aws --endpoint-url http://localstack:4566 sqs send-message \
+          --queue-url http://localstack:4566/000000000000/data-prep-raw-events \
+          --message-body "$$BODY" >/dev/null
+        echo "notified $$KEY"
+    depends_on:
+      sqs-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+volumes:
+  postgres-data:
+  nats-data:
+  redis-data:
+  s3-data:
+  localstack-data:
+  gen-tmp:
+
+configs:
+  nats-conf:
+    content: |
+      server_name: zimmes-local
+      listen: 0.0.0.0:4222
+      http: 0.0.0.0:8222
+      jetstream {
+        store_dir: /data/jetstream
+        max_memory_store: 512MB
+        max_file_store: 8GB
+      }
+
+  redis-conf:
+    content: |
+      bind 0.0.0.0
+      protected-mode no
+      port 6379
+      dir /data
+      dbfilename dump.rdb
+      save 900 1
+      save 300 10
+      save 60 10000
+      maxmemory 1gb
+      maxmemory-policy allkeys-lru
+      loglevel notice
+
+  data-prep-config:
+    content: |
+      env: local
+      startup_timeout: 30s
+      http:
+        port: 8080
+        shutdown_timeout: 15s
+      s3:
+        region: "${S3_REGION:-us-east-1}"
+        endpoint: http://s3:8333
+        use_path_style: true
+      sqs:
+        region: us-east-1
+        endpoint: http://localstack:4566
+        access_key_id: test
+        secret_access_key: test
+        wait_time_seconds: 20
+        visibility_timeout: ${SQS_VISIBILITY_TIMEOUT:-1800}
+        reconnect_delay: 2s
+      control_plane:
+        url: http://control-plane:8089/snapshots/prepared
+        timeout: 10s
+        max_attempts: 3
+        retry_delay: 1s
+      prep:
+        workers: 0
+        chunk_size_mb: 8
+        compression: zstd
+        download_part_size_mb: 16
+        download_concurrency: 8
+        upload_part_size_mb: 32
+        upload_concurrency: 8
+        log_samples: 10
+
+  portfolio-config:
+    content: |
+      name: ${GEN_NAME:-demo}
+      seed: ${GEN_SEED:-42}
+      deals: ${GEN_DEALS:-2000}
+      report_date: ${GEN_REPORT_DATE:-2026-11-28}
+      deal_id_start: 1
+      workers: 0
+      discriminator_mix:
+        ANN: 0.60
+        RGM: 0.20
+        SIMPLE: 0.20
+      remaining_term:
+        - { min: 1m, max: ${GEN_MAX_TERM:-5y} }
+      deal_age: { min: 0d, max: 3y }
+      currencies:
+        RUB: 1.0
+      amount: { min: 100000, max: 5000000 }
+      fixed_rate: { min: 0.05, max: 0.18 }
+      day_convention:
+        ACT/365: 1.0
+      products:
+        assets:
+          - { product: consumer_loans, behavior_model: "", weight: 1.0 }
+        liabilities:
+          - { product: deposits_individual, behavior_model: "", weight: 1.0 }
+      payment_rules:
+        regular_period: { 1M: 1.0 }
+        interest_period: { 1M: 1.0 }
+        day_num_share: 0.50
+        rgm_without_rules_share: 0.0
+        simple_enddate_share: 0.60
+      liabilities: { share: 0.15 }
+      start_principal: { share: 0.0, max_ratio: 2.0 }
+      accrued_interest: { share: 0.0, max_ratio: 0.02 }
+      float_rate:
+        share: 0.0
+        indicators: { CBKEY1M: 1.0 }
+        base_rate: { min: 0.05, max: 0.21 }
+        spread: { min: -0.02, max: 0.05 }
+        repricing_period: { 1M: 1.0 }
+        lag: { none: 1.0 }
+      cap_floor:
+        share: 0.0
+        cap: { min: 0.15, max: 0.30 }
+        floor: { min: 0.00, max: 0.05 }
+      repricing_schedule:
+        share: 0.0
+        points: { min: 2, max: 12 }
+      principal_schedule:
+        share: 0.0
+        payments: { min: 2, max: 24 }
+        interest_dates_share: 0.50
+      subsidy:
+        share: 0.0
+        rate_type: { FIXED: 1.0 }
+        rate: { min: 0.01, max: 0.06 }
+        payment_period: { 1M: 1.0 }
+        first_event_share: 0.50
+        indicators: { CBKEY1M: 1 }
+        repricing_period: { 1M: 1.0 }
+        coeff_index: { min: 0.5, max: 1.0 }
+        lag: { none: 1.0 }
+        cap_floor:
+          share: 0.0
+          cap: { min: 0.08, max: 0.15 }
+          floor: { min: 0.00, max: 0.03 }
+      invalid_share: ${GEN_INVALID_SHARE:-0.0}
+      output:
+        source: generator
+        ingest_date: "${GEN_REPORT_DATE:-2026-11-28}"
+        snapshot_id: ""
+        file_name: portfolio.csv
+
+  migration-0001:
+    content: |
+      BEGIN;
+      CREATE TABLE IF NOT EXISTS cp_runs (
+          id UUID PRIMARY KEY,
+          snapshot_id TEXT NOT NULL UNIQUE,
+          body JSONB NOT NULL CHECK(body->>'state' IN ('waiting','preparing','running','aggregating','succeeded','failed','canceled')),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+      CREATE INDEX IF NOT EXISTS cp_runs_state ON cp_runs((body->>'state'),updated_at);
+      CREATE TABLE IF NOT EXISTS cp_batches (
+          run_id UUID NOT NULL REFERENCES cp_runs(id),
+          id UUID NOT NULL,
+          seq INTEGER NOT NULL CHECK(seq>0),
+          body JSONB NOT NULL CHECK(body->>'stage' IN ('cashflow','pv','done','failed')),
+          PRIMARY KEY(run_id,id), UNIQUE(run_id,seq)
+      );
+      CREATE INDEX IF NOT EXISTS cp_batches_stage ON cp_batches(run_id,(body->>'stage'));
+      CREATE TABLE IF NOT EXISTS cp_tasks (
+          id UUID PRIMARY KEY,
+          run_id UUID NOT NULL REFERENCES cp_runs(id),
+          payload JSONB NOT NULL,
+          state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','publishing','sent','done')),
+          available_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          lease_until TIMESTAMPTZ
+      );
+      CREATE INDEX IF NOT EXISTS cp_tasks_delivery ON cp_tasks(state,available_at,lease_until) WHERE state<>'done';
+      COMMIT;
+
+  migration-0002:
+    content: |
+      BEGIN;
+      ALTER TABLE cp_runs DROP CONSTRAINT IF EXISTS cp_runs_body_check;
+      ALTER TABLE cp_runs DROP CONSTRAINT IF EXISTS cp_runs_state_check;
+      ALTER TABLE cp_runs ADD CONSTRAINT cp_runs_state_check
+          CHECK (body->>'state' IN ('waiting','preparing','running','succeeded','failed','canceled'));
+      COMMIT;

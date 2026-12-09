@@ -1,6 +1,6 @@
 services:
   data-prep:
-    image: ${DATA_PREP_IMAGE:-${ZIMMES_IMAGE_NAMESPACE:-ghcr.io/tzimmesteam}/data-prep:${ZIMMES_IMAGE_TAG:-latest}}
+    image: data-prep-data-prep:latest
     command: [-config, /config/infrastructure.yml]
     configs:
       - source: data-prep-config
@@ -23,7 +23,7 @@ services:
     restart: on-failure
 
   event-bridge:
-    image: ${EVENT_BRIDGE_IMAGE:-${ZIMMES_IMAGE_NAMESPACE:-ghcr.io/tzimmesteam}/event-bridge:${ZIMMES_IMAGE_TAG:-latest}}
+    image: data-prep-event-bridge:latest
     environment:
       AWS_REGION: us-east-1
       AWS_ACCESS_KEY_ID: test
