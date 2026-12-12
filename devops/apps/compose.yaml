@@ -103,7 +103,7 @@ services:
     command:
       - |
         mc alias set baseline http://minio:9000 minioadmin minioadmin
-        mc mb --ignore-existing baseline/raw baseline/curated baseline/quarantine baseline/artifacts
+        mc mb --ignore-existing baseline/raw baseline/curated baseline/quarantine
         configured=$$(mc event list baseline/raw)
         case "$$configured" in
           *arn:minio:sqs::RAW_EVENTS:webhook*) ;;
@@ -126,9 +126,7 @@ services:
     volumes:
       - ./control-plane.yaml:/app/config/baseline.yaml:ro
     environment:
-      RUN_CONTRACT_V2: ${RUN_CONTRACT_V2:-true}
       GRPC_ADDRESS: "0.0.0.0:9090"
-      NATS_PROTOBUF: ${NATS_PROTOBUF:-true}
       RUN_QUEUE_TTL: ${BASELINE_QUEUE_TTL:-30m}
       RUN_BATCH_SIZE: ${BASELINE_BATCH_SIZE:-100}
       RUN_MAX_ATTEMPTS: ${BASELINE_MAX_ATTEMPTS:-1}
@@ -182,11 +180,10 @@ services:
       bucket-init:
         condition: service_completed_successfully
 
-  cashflow: &native-worker
+  cashflow:
     image: ${ZIMMES_REGISTRY:-ghcr.io/tzimmesteam}/tzummes_team_calculation_worker:${CASHFLOW_TAG:-latest}
     pull_policy: ${PULL_POLICY:-always}
-    environment: &native-env
-      NATS_PROTOBUF: ${NATS_PROTOBUF:-true}
+    environment:
       WORKER_TEST_DROP_ACK: ${WORKER_TEST_DROP_ACK:-false}
       NATS_URL: nats://nats:4222
       NATS_STREAM: CONTROL_PLANE
@@ -212,23 +209,6 @@ services:
         condition: service_started
       bucket-init:
         condition: service_completed_successfully
-
-  drain-v2:
-    <<: *native-worker
-    profiles: [drain-v2]
-    environment:
-      <<: *native-env
-      NATS_PROTOBUF: "false"
-
-  legacy-cashflow:
-    <<: *native-worker
-    profiles: [legacy]
-    environment:
-      <<: *native-env
-      WORKER_LEGACY: "true"
-      NATS_PROTOBUF: "false"
-      NATS_CONSUMER: cashflow-worker
-
 
 volumes:
   postgres-data:

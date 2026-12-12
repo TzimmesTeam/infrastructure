@@ -209,12 +209,10 @@ def baseline_parity(run_id, profile, engine):
     }
 
 
-def check_callback_replay(control, run):
-    callback = {field: run[field] for field in ("snapshot_id", "prepared_uri", "source_etag", "source_version_id")
-                if run.get(field)}
-    same = request(f"{control}/snapshots/prepared", callback)
+def check_registration_replay(control, run):
+    same = request(f"{control}/v1/runs", {"snapshot_id": run["snapshot_id"]})
     if same["run_id"] != run["run_id"] or same["state"] != run["state"]:
-        raise RuntimeError("repeated callback changed the completed run")
+        raise RuntimeError("repeated registration changed the completed run")
 
 
 @contextmanager
@@ -242,7 +240,7 @@ def hold_writes(deadline):
 
 
 def consumer_info():
-    durable = "cashflow-v3" if os.environ.get("NATS_PROTOBUF", "true").lower() == "true" else "cashflow-v2"
+    durable = "cashflow-v3"
     data = json.loads(compose("exec", "-T", "nats", "wget", "-qO-",
                               "http://127.0.0.1:8222/jsz?streams=true&consumers=true", capture=True))
     for account in data.get("account_details", []):
@@ -368,7 +366,7 @@ def check_curated_ids(run, generated):
     return len(ids)
 
 
-def check_v2_tasks(db, minimum_batches, late=False):
+def check_row_group_tasks(db, minimum_batches, late=False):
     tasks = [entry["payload"] for entry in db["tasks"]]
     batches = db["batches"]
     if len(batches) < minimum_batches:
@@ -381,8 +379,8 @@ def check_v2_tasks(db, minimum_batches, late=False):
             raise RuntimeError("batches do not cover contiguous row groups")
         next_group += batch["row_group_count"]
     for task in tasks:
-        if task["contract_version"] != 2 or "deal_ids_link" in task:
-            raise RuntimeError("worker task did not use row group contract v2")
+        if task["first_row_group"] < 0 or task["row_group_count"] < 1 or task["deal_count"] < 1:
+            raise RuntimeError("invalid row group task")
         if not (task.get("source_version_id") or task.get("source_etag")):
             raise RuntimeError("task did not pin the source")
         if not (task.get("curves_version_id") or task.get("curves_etag")):
@@ -525,7 +523,7 @@ def run_flow(args):
     with (destination / "compose.log").open("w") as log:
         subprocess.run([*COMPOSE, "logs", "--no-color", "--since", run["created_at"],
                         "event-bridge", "data-prep", "control-plane",
-                        "legacy-cashflow" if args.case == "legacy" else "cashflow"],
+                        "cashflow"],
                        stdout=log, stderr=subprocess.STDOUT, check=True, timeout=30)
 
     if not run["prepared"] or run["total_deals"] != deals or not batches or not db["tasks"]:
@@ -537,15 +535,12 @@ def run_flow(args):
     if run["state"] != db["run"]["state"] or run["results_ready"] != db["run"].get("results_ready", False):
         raise RuntimeError(f"HTTP and SQL disagree on run status; see {destination}")
     check_permissions()
-    if args.case != "legacy":
-        check_v2_tasks(db, args.min_batches, args.case == "late")
-    elif any(not t["payload"].get("deal_ids_link") for t in db["tasks"]):
-        raise RuntimeError("legacy scenario requires ID-based tasks")
+    check_row_group_tasks(db, args.min_batches, args.case == "late")
     if args.case != "stale-source":
         if run["state"] != "succeeded" or not run["results_ready"]:
             raise RuntimeError(f"worker did not produce accepted results; see {destination}")
         check_accepted(results, deals, batches, args.case == "late", contiguous=not coverage)
-        check_callback_replay(control, run)
+        check_registration_replay(control, run)
         if any(attempt not in results["committed_attempts"] for attempt in early_attempts):
             raise RuntimeError("worker rewrote an already committed attempt")
         if parity is not None and any(result["actual"] != result["expected"] for result in parity.values()):
@@ -564,7 +559,7 @@ def run_flow(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--case", choices=["happy", "late", "preregister", "slow-db", "stale-source", "replay", "legacy", "task-ack", "result-ack"],
+    parser.add_argument("--case", choices=["happy", "late", "preregister", "slow-db", "stale-source", "replay", "task-ack", "result-ack"],
                         default="happy")
     parser.add_argument("--profile", choices=DEAL_COUNTS, default="ordinary")
     parser.add_argument("--deals", type=int)

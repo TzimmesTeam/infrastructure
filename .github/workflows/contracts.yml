@@ -22,7 +22,7 @@ jobs:
       - name: Check contracts and deployment package
         run: |
           make contracts-lint package
-          docker compose -f devops/apps/compose.yaml --profile drain-v2 --profile legacy config --quiet
+          docker compose config --quiet
       - name: Compare with pull request base
         if: github.event_name == 'pull_request'
         env:

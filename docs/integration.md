@@ -12,7 +12,7 @@ make check
 python3 scripts/check_worker_flow.py --profile heavy --reference --timeout 300
 ```
 
-Скрипт загружает CSV генератором, после чего уведомление MinIO проходит через HTTP event bridge и LocalStack SQS в Data Prep. Data Prep записывает Parquet и отправляет Control Plane адрес и ревизию объекта. Генератор по умолчанию использует `2026-11-28`. Дата проходит через callback, регистрацию, выбор кривых и задачу. Для проверки другого дня задайте `BASELINE_REPORT_DATE=2026-11-30` без флага `--reference`. Control Plane разбивает row groups на батчи, закрепляет файл кривых и публикует задачи `calc.cashflow.v2.tasks` в JetStream `CONTROL_PLANE`. Обычный профиль даёт восемь row groups и три батча при `PREP_ROW_GROUP_ROWS=32` и `BASELINE_BATCH_SIZE=100`.
+Скрипт загружает CSV генератором, после чего уведомление MinIO проходит через HTTP event bridge и LocalStack SQS в Data Prep. Data Prep записывает Parquet и отправляет Control Plane адрес и ревизию объекта. Генератор по умолчанию использует `2026-11-28`. Дата проходит через gRPC, регистрацию, выбор кривых и задачу. Для проверки другого дня задайте `BASELINE_REPORT_DATE=2026-11-30` без флага `--reference`. Control Plane разбивает row groups на батчи, закрепляет файл кривых и публикует задачи `calc.cashflow.v3.tasks` в JetStream `CONTROL_PLANE`. Обычный профиль даёт восемь row groups и три батча при `PREP_ROW_GROUP_ROWS=32` и `BASELINE_BATCH_SIZE=100`.
 
 Стенд использует проект `zimmes-baseline`. HTTP-порты Data Prep **18080** и Control Plane **18081** слушают loopback. Compose и скрипт поддерживают `BASELINE_PREP_PORT` и `BASELINE_CP_PORT`. Бакеты MinIO `raw`, `curated`, `quarantine` и `artifacts` разделяют входные сделки, подготовленные и отклонённые строки и артефакты выполнения.
 
@@ -28,7 +28,7 @@ python3 scripts/check_worker_flow.py --profile heavy --reference --timeout 300
 
 При смене движка приостановите выдачу, дождитесь терминального состояния старых задач и сверьте принятые результаты. Для зависших запусков сначала определите порядок повтора или отмены. Примените миграции CP по 0005 включительно и Cashflow по 0002, затем обновите CP, Data Prep и воркер согласованно до возобновления выдачи. Не смешивайте обработчики с разными формулами на одном subject. Прогоните ordinary с эталоном. Для отката движка остановите выдачу, завершите активные попытки и верните совместимые версии сервисов вместе. Сохраните журнал, указатели принятых попыток и столбец progress (`processed_deals`).
 
-Control Plane использует `zimmes_control_plane`, воркер — `zimmes_worker`. Имя каждой роли совпадает с её паролем только в локальном Compose. Для отката выдачи новых задач запустите Control Plane с `RUN_CONTRACT_V2=false`. Оставьте нативный воркер до завершения уже выпущенных задач v2. Представления PostgreSQL продолжают возвращать принятые результаты.
+Control Plane использует `zimmes_control_plane`, воркер — `zimmes_worker`. Имя каждой роли совпадает с её паролем только в локальном Compose.
 
 ### Сценарии отказа
 
@@ -47,13 +47,6 @@ WORKER_ACK_WAIT_MS=10000 WORKER_TEST_PAUSE_BEFORE_PUBLISH_MS=8000 \
   docker compose -f devops/apps/compose.yaml up -d cashflow
 python3 scripts/check_worker_flow.py --case replay --deals 32 --min-batches 1
 docker compose -f devops/apps/compose.yaml up -d cashflow
-```
-
-Профиль `legacy` запускает отдельный экземпляр нативного воркера на `calc.cashflow.tasks`. Он читает последовательные списки ID из Parquet старого планировщика, вычисляет Cashflow и PV и публикует подтверждение `database_result=true`. Control Plane проверяет маркер коммита. Старые ответы с промежуточными S3-ссылками по-прежнему отклоняются. Перед переключением остановите прежнего потребителя этого subject. Для двух экземпляров учитывайте сумму их бюджетов CPU и памяти.
-
-```bash
-RUN_CONTRACT_V2=false docker compose -f devops/apps/compose.yaml --profile legacy up -d --no-build
-python3 scripts/check_worker_flow.py --case legacy
 ```
 
 Следующие проверки выполняются на отдельном стенде. Флаги пропускают первое подтверждение каждого сообщения соответствующего типа. Скрипт ждёт совпадения идентификатора пропуска и повторной доставки, затем сверяет маркеры и доступные читателю строки.

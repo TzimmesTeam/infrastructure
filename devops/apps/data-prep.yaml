@@ -27,7 +27,6 @@ sqs:
 
 control_plane:
   grpc_address: "control-plane:9090"
-  url: "http://control-plane:8081/snapshots/prepared"
   timeout: 10s
   max_attempts: 3
   retry_delay: 1s
