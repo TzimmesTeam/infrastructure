@@ -89,6 +89,7 @@ configs:
         visibility_timeout: 300
         reconnect_delay: 2s
       control_plane:
+        grpc_address: control-plane:9090
         url: http://control-plane:8089/snapshots/prepared
         timeout: 10s
         max_attempts: 3

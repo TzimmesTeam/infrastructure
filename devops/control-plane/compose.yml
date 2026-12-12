@@ -2,6 +2,7 @@ services:
   control-plane:
     image: ${CONTROL_PLANE_IMAGE:-${ZIMMES_IMAGE_NAMESPACE:-ghcr.io/tzimmesteam}/control-plane:${ZIMMES_IMAGE_TAG:-latest}}
     environment:
+      GRPC_ADDRESS: "0.0.0.0:9090"
       DB_DSN: ${DB_DSN:-postgres://${POSTGRES_USER:-zimmes}:${POSTGRES_PASSWORD:-zimmes-local-postgres}@postgres:5432/${POSTGRES_DB:-control_plane}?sslmode=disable}
       NATS_URL: nats://nats:4222
       NATS_STREAM: CONTROL_PLANE
