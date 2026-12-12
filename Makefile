@@ -39,6 +39,16 @@ endif
 
 package: config
 	mkdir -p dist
-	tar -czf dist/zimmes-infrastructure.tar.gz Makefile README.md devops/apps/compose.yaml devops/apps/control-plane.yaml devops/apps/data-prep.yaml \
+	tar -czf dist/zimmes-infrastructure.tar.gz contracts Makefile README.md devops/apps/compose.yaml devops/apps/control-plane.yaml devops/apps/data-prep.yaml \
 		devops/apps/portfolio.yml devops/apps/init-sqs.sh devops/apps/migrate.sh migrations/*/*.sql \
 		scripts/check_worker_flow.py scripts/portfolio.py docs/baseline/*.json docs/baseline/v2.1/*.json docs/integration.md docs/verification-v2.1.md
+
+.PHONY: contracts contracts-lint contracts-check
+contracts:
+	./contracts/generate.sh
+
+contracts-lint:
+	cd contracts && buf format --exit-code -d && buf lint && buf build -o /dev/null
+
+contracts-check: contracts-lint
+	./contracts/generate.sh --check

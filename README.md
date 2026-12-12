@@ -50,4 +50,52 @@ Data Prep вызывает `zimmes.snapshots.v1.SnapshotService/NotifyPrepared`
 Соединение без TLS предназначено для локального стенда. Сначала обновите
 образ Control Plane, затем Data Prep. Поле `url` оставлено для старых
 клиентов. Для возврата к HTTP удалите `grpc_address` из конфигурации
-Data Prep и пересоздайте контейнер. Формат сообщений NATS не изменился.
+Data Prep и пересоздайте контейнер.
+
+### Контракты сервисов
+
+Каталог [contracts](contracts) содержит исходные схемы. Для запуска через
+`make up` генераторы и соседние репозитории не нужны.
+
+| Канал | Формат и схема | Отправитель → получатель |
+|---|---|---|
+| `SnapshotService.NotifyPrepared` | [gRPC v1](contracts/zimmes/snapshots/v1/snapshot.proto) | Data Prep → Control Plane |
+| `calc.cashflow.v3.tasks` | [Task](contracts/zimmes/cashflow/v3/cashflow.proto) | Control Plane → Cashflow |
+| `calc.cashflow.v3.events` | [WorkerEvent](contracts/zimmes/cashflow/v3/cashflow.proto) | Cashflow → Control Plane |
+
+В JetStream передаётся бинарный Protobuf. Тип определяется по subject.
+Каждое событие содержит один вариант из `progress`, `success`, `failure`.
+При успехе Control Plane проверяет маркер завершения в БД. YaFF остаётся
+внутренним форматом кеша ставок C++. Версия плана в БД и версия движка не меняются.
+
+Оба образа должны поддерживать v3. При поэтапном обновлении сначала
+запустите `NATS_PROTOBUF=false make up`, обновите оба образа и переключите их
+вместе через `make up`. Для одновременного завершения ранее поставленных
+задач JSON v2 используйте `COMPOSE_PROFILES=drain-v2 make up`. Проверьте,
+что durable `cashflow-v2` не имеет ожидающих сообщений и подтверждений,
+затем остановите дополнительный воркер командой
+`docker compose -f devops/apps/compose.yaml --profile drain-v2 stop drain-v2`.
+Перед возвратом к v2 дождитесь завершения задач v3. Переключение формата
+не переносит старые сообщения между очередями.
+
+### Работа со схемами
+
+Расположите infrastructure, control-plane, data-prep и
+tzummes_team_calculation_worker рядом. Для воспроизводимой генерации
+используйте protoc 29.3, Buf 1.50.0 и следующие Go-плагины в PATH.
+
+```sh
+go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.5.1
+make contracts
+make contracts-check
+```
+
+Команда `make contracts` обновляет локальные копии и Go-код потребителей.
+CMake генерирует C++ при сборке воркера. Зафиксируйте обновления вместе
+с изменениями Infrastructure. Команда `make contracts-check` проверяет
+соответствие без записи в репозитории. CI проверяет формат и линтинг,
+а в PR сравнивает схемы с базовой веткой после появления в ней первой версии.
+Для новых полей используйте свободные номера. Удалённые имена и номера
+помечайте `reserved`. Для несовместимых изменений создайте новую версию
+пакета и отдельные subjects.

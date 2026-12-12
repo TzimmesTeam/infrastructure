@@ -242,12 +242,13 @@ def hold_writes(deadline):
 
 
 def consumer_info():
+    durable = "cashflow-v3" if os.environ.get("NATS_PROTOBUF", "true").lower() == "true" else "cashflow-v2"
     data = json.loads(compose("exec", "-T", "nats", "wget", "-qO-",
                               "http://127.0.0.1:8222/jsz?streams=true&consumers=true", capture=True))
     for account in data.get("account_details", []):
         for stream in account.get("stream_detail", []):
             for consumer in stream.get("consumer_detail", []):
-                if consumer["name"] == "cashflow-v2":
+                if consumer["name"] == durable:
                     return consumer
     return None
 
