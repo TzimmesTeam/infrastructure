@@ -1,0 +1,15 @@
+{
+  "profile": "ordinary",
+  "deals": 256,
+  "seed": 20261209,
+  "engine_version": "v2.1",
+  "cashflow": [
+    {
+      "sha256": "792ffe8bddf8574b3d905b4e3a21063e0c9c6c671f8fa8149afe68fc9ef722b5",
+      "flows": 17879
+    }
+  ],
+  "pv": {
+    "sha256": "41ad7aacf334ba69e28aa6f2d0c618e77869e54f1e4c7b875955e4a0be399b31"
+  }
+}

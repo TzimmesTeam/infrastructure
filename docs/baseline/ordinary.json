@@ -1,0 +1,382 @@
+{
+  "profile": "ordinary",
+  "seed": 20261209,
+  "deals": 256,
+  "host": {
+    "affinity": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "parallel_runs": 1,
+    "cgroup_limits": {
+      "memory.max": "max"
+    },
+    "topology": [
+      "Architecture:                            x86_64",
+      "CPU op-mode(s):                          32-bit, 64-bit",
+      "Address sizes:                           46 bits physical, 48 bits virtual",
+      "Byte Order:                              Little Endian",
+      "CPU(s):                                  14",
+      "On-line CPU(s) list:                     0-13",
+      "Vendor ID:                               GenuineIntel",
+      "Model name:                              Intel(R) Core(TM) Ultra 5 125U",
+      "CPU family:                              6",
+      "Model:                                   170",
+      "Thread(s) per core:                      2",
+      "Core(s) per socket:                      12",
+      "Socket(s):                               1",
+      "Stepping:                                4",
+      "CPU(s) scaling MHz:                      33%",
+      "CPU max MHz:                             4300.0000",
+      "CPU min MHz:                             400.0000",
+      "BogoMIPS:                                5376.00",
+      "Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid bus_lock_detect movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities",
+      "Virtualization:                          VT-x",
+      "L1d cache:                               352 KiB (10 instances)",
+      "L1i cache:                               640 KiB (10 instances)",
+      "L2 cache:                                10 MiB (5 instances)",
+      "L3 cache:                                12 MiB (1 instance)",
+      "NUMA node(s):                            1",
+      "NUMA node0 CPU(s):                       0-13",
+      "Vulnerability Gather data sampling:      Not affected",
+      "Vulnerability Ghostwrite:                Not affected",
+      "Vulnerability Indirect target selection: Not affected",
+      "Vulnerability Itlb multihit:             Not affected",
+      "Vulnerability L1tf:                      Not affected",
+      "Vulnerability Mds:                       Not affected",
+      "Vulnerability Meltdown:                  Not affected",
+      "Vulnerability Mmio stale data:           Not affected",
+      "Vulnerability Old microcode:             Not affected",
+      "Vulnerability Reg file data sampling:    Not affected",
+      "Vulnerability Retbleed:                  Not affected",
+      "Vulnerability Spec rstack overflow:      Not affected",
+      "Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl",
+      "Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization",
+      "Vulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS Not affected; BHI BHI_DIS_S",
+      "Vulnerability Srbds:                     Not affected",
+      "Vulnerability Tsa:                       Not affected",
+      "Vulnerability Tsx async abort:           Not affected",
+      "Vulnerability Vmscape:                   Mitigation; IBPB before exit to userspace"
+    ],
+    "mem_total": "MemTotal:       31365588 kB",
+    "pmu_cycles_instructions_available": false
+  },
+  "stages": {
+    "generate": {
+      "seconds": 0.016982434000055946,
+      "max_rss_kib": 12276,
+      "log": [
+        {
+          "time": "2026-12-10T13:54:52.331667055+03:00",
+          "level": "INFO",
+          "msg": "generating portfolio",
+          "name": "baseline-ordinary",
+          "config": "/tmp/zimmes-baseline-w81rpau5/portfolio.yml",
+          "deals": 256,
+          "seed": 20261209
+        },
+        {
+          "time": "2026-12-10T13:54:52.333548263+03:00",
+          "level": "INFO",
+          "msg": "portfolio ready",
+          "name": "baseline-ordinary",
+          "target": "/tmp/zimmes-baseline-w81rpau5/raw/source=generator/ingest_date=2026-11-28/snapshot_id=baseline-local/portfolio.csv",
+          "seed": 20261209,
+          "deals": 256,
+          "invalid": 0,
+          "by_discriminator": {
+            "ANN": 161,
+            "RGM": 47,
+            "SIMPLE": 48
+          },
+          "by_term_bucket": [
+            256
+          ],
+          "size_mb": "0.1",
+          "elapsed": "2ms"
+        }
+      ]
+    },
+    "data_prep_local": {
+      "seconds": 0.032952610999927856,
+      "max_rss_kib": 19468,
+      "log": [
+        "=== RUN   TestGeneratorBaseline",
+        "    baseline_test.go:31: stage=prep elapsed=12.402793ms deals_in=256 deals_ok=256 deals_rejected=0",
+        "--- PASS: TestGeneratorBaseline (0.01s)",
+        "PASS"
+      ]
+    },
+    "parquet_decode": {
+      "seconds": 0.032798311000078684,
+      "max_rss_kib": 16748,
+      "log": [
+        "=== RUN   TestGeneratorBaseline",
+        "    baseline_test.go:38: stage=parquet_decode elapsed=9.001964ms deals=256 bytes=62411 row_groups=1",
+        "--- PASS: TestGeneratorBaseline (0.01s)",
+        "PASS"
+      ]
+    },
+    "raw_bytes": 64390,
+    "parquet_bytes": 62411
+  },
+  "cashflow": [
+    {
+      "scaling": "strong",
+      "threads": 1,
+      "deals": 256,
+      "median_seconds": 0.06510173300011957,
+      "efficiency": 1.0,
+      "deals_per_second": 3932.306994032399,
+      "deals_ok": 256,
+      "deals_failed": 0,
+      "failure_reasons": {},
+      "failure_examples": [],
+      "flows": 17879,
+      "flows_per_deal_median": 59.0,
+      "flows_per_deal_p95": 170,
+      "flows_per_deal_max": 234,
+      "sha256": "9de375bf5beac6a56c62a844c3ab2877ede50298dd4c814fda3196e392652780",
+      "samples": [
+        {
+          "seconds": 0.06495213500011232,
+          "max_rss_kib": 3968
+        },
+        {
+          "seconds": 0.06526246600014929,
+          "max_rss_kib": 4056
+        },
+        {
+          "seconds": 0.06510173300011957,
+          "max_rss_kib": 3992
+        }
+      ]
+    },
+    {
+      "scaling": "strong",
+      "threads": 2,
+      "deals": 256,
+      "median_seconds": 0.03291416299998673,
+      "efficiency": 0.9889623047705302,
+      "deals_per_second": 7777.806775767113,
+      "deals_ok": 256,
+      "deals_failed": 0,
+      "failure_reasons": {},
+      "failure_examples": [],
+      "flows": 17879,
+      "flows_per_deal_median": 59.0,
+      "flows_per_deal_p95": 170,
+      "flows_per_deal_max": 234,
+      "sha256": "9de375bf5beac6a56c62a844c3ab2877ede50298dd4c814fda3196e392652780",
+      "samples": [
+        {
+          "seconds": 0.032981011000174476,
+          "max_rss_kib": 4108
+        },
+        {
+          "seconds": 0.03286694999997053,
+          "max_rss_kib": 4248
+        },
+        {
+          "seconds": 0.03291416299998673,
+          "max_rss_kib": 4200
+        }
+      ]
+    },
+    {
+      "scaling": "strong",
+      "threads": 3,
+      "deals": 256,
+      "median_seconds": 0.032931722000284935,
+      "efficiency": 0.6589566639278311,
+      "deals_per_second": 7773.659694983002,
+      "deals_ok": 256,
+      "deals_failed": 0,
+      "failure_reasons": {},
+      "failure_examples": [],
+      "flows": 17879,
+      "flows_per_deal_median": 59.0,
+      "flows_per_deal_p95": 170,
+      "flows_per_deal_max": 234,
+      "sha256": "9de375bf5beac6a56c62a844c3ab2877ede50298dd4c814fda3196e392652780",
+      "samples": [
+        {
+          "seconds": 0.032931722000284935,
+          "max_rss_kib": 4384
+        },
+        {
+          "seconds": 0.03288299599989841,
+          "max_rss_kib": 4148
+        },
+        {
+          "seconds": 0.03316675499991106,
+          "max_rss_kib": 4176
+        }
+      ]
+    },
+    {
+      "scaling": "strong",
+      "threads": 4,
+      "deals": 256,
+      "median_seconds": 0.032971240999813745,
+      "efficiency": 0.4936251337983254,
+      "deals_per_second": 7764.342264261335,
+      "deals_ok": 256,
+      "deals_failed": 0,
+      "failure_reasons": {},
+      "failure_examples": [],
+      "flows": 17879,
+      "flows_per_deal_median": 59.0,
+      "flows_per_deal_p95": 170,
+      "flows_per_deal_max": 234,
+      "sha256": "9de375bf5beac6a56c62a844c3ab2877ede50298dd4c814fda3196e392652780",
+      "samples": [
+        {
+          "seconds": 0.03329174600003171,
+          "max_rss_kib": 4192
+        },
+        {
+          "seconds": 0.032971240999813745,
+          "max_rss_kib": 4292
+        },
+        {
+          "seconds": 0.03296034499999223,
+          "max_rss_kib": 3968
+        }
+      ]
+    },
+    {
+      "scaling": "weak",
+      "threads": 1,
+      "deals": 64,
+      "median_seconds": 0.03294502900007501,
+      "efficiency": 1.0,
+      "deals_per_second": 1942.6299488112238,
+      "deals_ok": 64,
+      "deals_failed": 0,
+      "failure_reasons": {},
+      "failure_examples": [],
+      "flows": 4641,
+      "flows_per_deal_median": 64.0,
+      "flows_per_deal_p95": 167,
+      "flows_per_deal_max": 218,
+      "sha256": "48cf00868f8719f81e24a2f58ee118d2107b07a7bb1ea3d4b08be746e5103114",
+      "samples": [
+        {
+          "seconds": 0.03287110500014023,
+          "max_rss_kib": 3708
+        },
+        {
+          "seconds": 0.03294502900007501,
+          "max_rss_kib": 3892
+        },
+        {
+          "seconds": 0.032957211999928404,
+          "max_rss_kib": 4000
+        }
+      ]
+    },
+    {
+      "scaling": "weak",
+      "threads": 2,
+      "deals": 128,
+      "median_seconds": 0.03292386200018882,
+      "efficiency": 1.0006429075630943,
+      "deals_per_second": 3887.7577605952156,
+      "deals_ok": 128,
+      "deals_failed": 0,
+      "failure_reasons": {},
+      "failure_examples": [],
+      "flows": 9199,
+      "flows_per_deal_median": 62.5,
+      "flows_per_deal_p95": 176,
+      "flows_per_deal_max": 234,
+      "sha256": "614e4e18e7e547aa7988ed08caa98f0732209779bf896ab84fbe84e736fcad54",
+      "samples": [
+        {
+          "seconds": 0.03316550699992149,
+          "max_rss_kib": 3828
+        },
+        {
+          "seconds": 0.032663817000411655,
+          "max_rss_kib": 3896
+        },
+        {
+          "seconds": 0.03292386200018882,
+          "max_rss_kib": 4172
+        }
+      ]
+    },
+    {
+      "scaling": "weak",
+      "threads": 3,
+      "deals": 192,
+      "median_seconds": 0.03302292700027465,
+      "efficiency": 0.9976410934076501,
+      "deals_per_second": 5814.14239865543,
+      "deals_ok": 192,
+      "deals_failed": 0,
+      "failure_reasons": {},
+      "failure_examples": [],
+      "flows": 13740,
+      "flows_per_deal_median": 62.5,
+      "flows_per_deal_p95": 176,
+      "flows_per_deal_max": 234,
+      "sha256": "6708f654e32bf0d049da91913a475f9aaf3a75a5fd42aa4786ecf14b5ad62fb8",
+      "samples": [
+        {
+          "seconds": 0.03302292700027465,
+          "max_rss_kib": 4204
+        },
+        {
+          "seconds": 0.0331089150004118,
+          "max_rss_kib": 4080
+        },
+        {
+          "seconds": 0.03298691300005885,
+          "max_rss_kib": 4196
+        }
+      ]
+    },
+    {
+      "scaling": "weak",
+      "threads": 4,
+      "deals": 256,
+      "median_seconds": 0.03297407700028998,
+      "efficiency": 0.9991190655552022,
+      "deals_per_second": 7763.674476703281,
+      "deals_ok": 256,
+      "deals_failed": 0,
+      "failure_reasons": {},
+      "failure_examples": [],
+      "flows": 17879,
+      "flows_per_deal_median": 59.0,
+      "flows_per_deal_p95": 170,
+      "flows_per_deal_max": 234,
+      "sha256": "9de375bf5beac6a56c62a844c3ab2877ede50298dd4c814fda3196e392652780",
+      "samples": [
+        {
+          "seconds": 0.03311385999995764,
+          "max_rss_kib": 4264
+        },
+        {
+          "seconds": 0.03297407700028998,
+          "max_rss_kib": 4292
+        },
+        {
+          "seconds": 0.03296097199972792,
+          "max_rss_kib": 4284
+        }
+      ]
+    }
+  ],
+  "pv": {
+    "seconds": 0.3160908679997192,
+    "max_rss_kib": 27072,
+    "deals": 256,
+    "flows": 125153,
+    "sha256": "dc96cc95e5b6fc7e8d44f264d0664bf6bf9063c4909af19d10a5e637c9f0f45b"
+  }
+}

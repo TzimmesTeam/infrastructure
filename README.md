@@ -1,30 +1,44 @@
-# Zimmes · локальная инфраструктура
+# Zimmes · интеграционный стенд
 
-Для запуска нужны Docker Compose 2.23.1+ и доступ к registry с готовыми образами. Compose загружает приложения из GHCR или настроенного зеркала, а PostgreSQL, NATS, SeaweedFS, LocalStack и AWS CLI — из Docker Hub по умолчанию. Все файлы, которые Compose монтирует с хоста, лежат внутри `infrastructure/devops`.
+Для запуска достаточно этой папки с Makefile. Нужны Docker с Compose v2 с поддержкой `--wait`, Make и curl от 7.71. Сборка приложений происходит в CI. Основная платформа стенда — Linux amd64.
 
-Настройте `.env` по [.env.example](.env.example). `ZIMMES_IMAGE_NAMESPACE` задаёт общий префикс имени образов, а `ZIMMES_IMAGE_TAG` — их тег. Для разных тегов или registry задайте полные ссылки в `CONTROL_PLANE_IMAGE`, `DATA_PREP_IMAGE` и `EVENT_BRIDGE_IMAGE`. Сейчас соглашение по умолчанию — `ghcr.io/tzimmesteam/<service>:latest`. Указывайте существующие теги релиза или digest. Для приватных пакетов нужен `docker login` в соответствующий registry. [Доступ к GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+## Запуск
 
 ```bash
-docker compose pull
-docker compose up -d --wait
-docker compose ps -a
-curl -fsS http://127.0.0.1:8089/readyz
-curl -fsS http://127.0.0.1:8080/health/ready
+make up
+make ps
 ```
 
-`postgres-migrate` и `s3-init` — разовые задачи. Успешное состояние для них — `Exited (0)`. Активная миграция находится в [devops/postgres/migrations](devops/postgres/migrations/0001_simple_state_machine.sql), инициализация очередей — в [devops/data-prep/localstack](devops/data-prep/localstack/init.sh), тестовый CSV на 55 сделок — в [devops/cashflow/fixtures](devops/cashflow/fixtures/prep-deals.csv).
+Команда скачивает пять проектных образов, поднимает PostgreSQL, JetStream, LocalStack и MinIO, применяет SQL и ждёт готовности [Control Plane](http://127.0.0.1:18081/readyz) и [Data Prep](http://127.0.0.1:18080/health/ready). Состояние Exited (0) у migrate и bucket-init означает успешное завершение инициализации.
 
-| Сервис | Адрес с хоста | Назначение |
-| --- | --- | --- |
-| Control Plane | `127.0.0.1:8089` | API запуска расчёта и статусов |
-| Data Prep | `127.0.0.1:8080` | HTTP-проверки состояния обработки |
-| SeaweedFS | `127.0.0.1:9000`, Iceberg REST `127.0.0.1:8181` | Общий S3 для CSV, Parquet и отчётов, каталог Iceberg для витрины |
-| Консоль SeaweedFS | `127.0.0.1:12535` | Просмотр бакетов, файлов и таблиц Iceberg |
-| PostgreSQL | `127.0.0.1:5432` | Состояние расчётов |
-| NATS | `127.0.0.1:4222`, мониторинг `127.0.0.1:8222` | Задачи расчётов и результаты |
+Перед первым запуском образы должны быть опубликованы в GHCR. Для закрытых пакетов выполните `docker login ghcr.io` с учётной записью, которой доступно чтение пакетов. Ошибки denied и unauthorized требуют проверки доступа и наличия нужной версии. Стенд использует локальные пароли и публикует HTTP только на loopback.
 
-Все приложения в сети Compose используют один S3 endpoint `http://s3:8333`. SeaweedFS предоставляет каталог Iceberg `warehouse` через тот же контейнер. Постоянные сервисы перезапускаются с `restart: on-failure` при ненулевом коде выхода.
+| Команда | Что делает |
+|---|---|
+| `make check` | Скачивает генератор и проверяет 256 сделок по хешам Cashflow и PV. Требуется Python 3.10+ |
+| `make logs` | Показывает логи до Ctrl+C |
+| `make down` | Останавливает стенд и сохраняет тома |
+| `make pull` | Скачивает все образы, включая генератор |
+| `make config` | Проверяет Compose без запуска |
+| `make package` | Создаёт архив для передачи стенда без кода сервисов, локальных секретов и результатов прогонов |
 
-Event Bridge и LocalStack доступны по именам сервисов внутри сети Compose. `docker compose down` останавливает стек с сохранением именованных томов.
+## Версии образов
 
-Веб-консоль SeaweedFS доступна на хосте, когда в `.env` заданы отдельные `S3_ADMIN_PASSWORD` и `S3_VIEWER_PASSWORD`. После сохранения параметров примените их командой `docker compose up -d --wait s3`. Войдите под пользователем `viewer` с паролем `S3_VIEWER_PASSWORD`. Раздел **Object Store → Buckets** показывает обычные бакеты, **Object Store → S3 Tables** открывает каталог таблиц, а **Files** позволяет перейти в `/buckets/irrbb-curated-local` и посмотреть Parquet.
+По умолчанию используется `ghcr.io/tzimmesteam` и тег `latest`. Каждый стабильный выпуск `vX.Y.Z` обновляет также `latest`. Предварительные выпуски доступны по тегу версии. У приложений независимые версии. Для воспроизводимого запуска задайте теги согласованного набора в окружении. Для зеркала переопределите `ZIMMES_REGISTRY`, включая пространство имён без завершающего слеша.
+
+| Образ | Репозиторий сборки | Переменная |
+|---|---|---|
+| control-plane | control-plane | CONTROL_PLANE_TAG |
+| control-plane-curves | control-plane | CURVES_TAG |
+| data-prep | data-prep | DATA_PREP_TAG |
+| data-prep-event-bridge | data-prep | EVENT_BRIDGE_TAG |
+| tzummes_team_calculation_worker | tzummes_team_calculation_worker, включая библиотеку PV | CASHFLOW_TAG |
+| deals-generator | deals-generator | GENERATOR_TAG |
+
+После скачивания можно использовать `make up PULL_POLICY=never` и `make check PULL_POLICY=never` с теми же тегами. Для сторонних компонентов используются стандартные публичные образы. Для изменения портов экспортируйте `BASELINE_CP_PORT` и `BASELINE_PREP_PORT` перед запуском и проверкой.
+
+## Миграции и конфигурация
+
+[Мигратор](devops/apps/migrate.sh) сначала применяет [Control Plane](migrations/control-plane/), затем [результаты воркера](migrations/worker/). Имена уже применённых версий сохраняются в `public.zimmes_schema_migrations`. Добавляйте новые SQL-файлы со следующим номером в соответствующий каталог. Перед изменением схемы существующего стенда сохраните резервную копию БД.
+
+Конфигурация сервисов, инициализация SQS и шаблон портфеля находятся в [devops/apps](devops/apps/). Для запуска исходники соседних репозиториев и компиляторы не нужны. [Дополнительные проверки](docs/integration.md).

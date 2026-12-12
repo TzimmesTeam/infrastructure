@@ -1,0 +1,21 @@
+http:
+  port: 8081
+  shutdown_timeout: 15s
+database:
+  dsn: postgres://zimmes_control_plane:zimmes_control_plane@postgres:5432/control_plane?sslmode=disable
+nats:
+  url: nats://nats:4222
+  stream: CONTROL_PLANE
+  prefix: calc
+s3:
+  endpoint: minio:9000
+  region: us-east-1
+  access_key: minioadmin
+  secret_key: minioadmin
+  use_ssl: false
+  curated_bucket: curated
+  artifacts_bucket: artifacts
+  prepared_prefix: source=generator/
+curves:
+  base_url: http://curves:8090
+  path: /api/v1/curves

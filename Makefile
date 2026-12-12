@@ -1,0 +1,44 @@
+.DEFAULT_GOAL := up
+COMPOSE := docker compose -f devops/apps/compose.yaml
+BASELINE_CP_PORT ?= 18081
+BASELINE_PREP_PORT ?= 18080
+OUTPUT ?= baseline-out
+PULL_POLICY ?= always
+CP_URL := http://127.0.0.1:$(BASELINE_CP_PORT)
+PREP_URL := http://127.0.0.1:$(BASELINE_PREP_PORT)
+
+.PHONY: up down ps logs check pull config package
+
+config:
+	$(COMPOSE) --profile tools config --quiet
+
+pull:
+	$(COMPOSE) --profile tools pull
+
+up: config
+	$(COMPOSE) up --no-build --detach --wait --wait-timeout 180
+	@for url in $(CP_URL)/readyz $(PREP_URL)/health/ready; do \
+		curl -fsS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 60 "$$url" -o /dev/null || exit 1; \
+	done
+	@printf 'Control Plane  %s/readyz\nData Prep      %s/health/ready\n' "$(CP_URL)" "$(PREP_URL)"
+
+down:
+	$(COMPOSE) down
+
+ps:
+	$(COMPOSE) ps --all
+
+logs:
+	$(COMPOSE) logs --follow --tail 100
+
+check: config
+ifneq ($(PULL_POLICY),never)
+	$(COMPOSE) --profile tools pull --policy $(PULL_POLICY) generator
+endif
+	PULL_POLICY=never python3 scripts/check_worker_flow.py --reference --output "$(OUTPUT)"
+
+package: config
+	mkdir -p dist
+	tar -czf dist/zimmes-infrastructure.tar.gz Makefile README.md devops/apps/compose.yaml devops/apps/control-plane.yaml devops/apps/data-prep.yaml \
+		devops/apps/portfolio.yml devops/apps/init-sqs.sh devops/apps/migrate.sh migrations/*/*.sql \
+		scripts/check_worker_flow.py scripts/portfolio.py docs/baseline/*.json docs/baseline/v2.1/*.json docs/integration.md docs/verification-v2.1.md
