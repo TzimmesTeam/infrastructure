@@ -1,0 +1,77 @@
+"""Derive reproducible workload profiles from the infrastructure template."""
+
+import os
+import re
+from datetime import date
+from pathlib import Path
+
+INFRA = Path(__file__).resolve().parents[1]
+REPORT_DATE = date.fromisoformat(os.environ.get("BASELINE_REPORT_DATE", "2026-11-28")).isoformat()
+DEAL_COUNTS = {"ordinary": 256, "heavy": 1024, "coverage": 1024, "million": 1_000_000}
+
+
+def write_portfolio(path, profile, snapshot_id, deals=None):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", snapshot_id):
+        raise ValueError(f"invalid snapshot id {snapshot_id!r}")
+    if deals is None:
+        deals = DEAL_COUNTS[profile]
+    if deals < 1:
+        raise ValueError("deals must be positive")
+
+    config = (INFRA / "devops/apps/portfolio.yml").read_text()
+    fields = {
+        "name": f"baseline-{profile}",
+        "seed": "20261209",
+        "deals": str(deals),
+        "workers": "4",
+        "report_date": REPORT_DATE,
+        "  ingest_date": REPORT_DATE,
+        "  snapshot_id": snapshot_id,
+    }
+    for field, value in fields.items():
+        config, count = re.subn(rf"^{field}: .*$", f"{field}: {value}", config, flags=re.M)
+        if count != 1:
+            raise ValueError(f"generator example must define {field} once")
+    if profile != "coverage":
+        # Reference profiles exercise the conventions and rules the legacy kernel supports.
+        replacements = {
+            "  ACT/360": "0",
+            "  30/360": "0",
+            "  30E/360": "0",
+            "  rgm_without_rules_share": "0",
+            "deal_age": "{ min: 0d, max: 5y }",
+        }
+        for field, value in replacements.items():
+            config, count = re.subn(rf"^{field}: .*$", f"{field}: {value}", config, flags=re.M)
+            if count != 1:
+                raise ValueError(f"generator example must define {field} once")
+    if profile == "million":
+        # Keep PostgreSQL results and WAL within the budget of a workstation.
+        config, count = re.subn(
+            r"(?m)^discriminator_mix:\n(?:^  [A-Z]+: [^\n]*\n)+",
+            "discriminator_mix:\n  SIMPLE: 1\n", config,
+        )
+        if count != 1:
+            raise ValueError("generator example must define discriminator_mix once")
+        for field, value in {
+            "  interest_period": "{ ENDDATE: 1 }",
+            "  simple_enddate_share": "1",
+        }.items():
+            config, count = re.subn(rf"^{field}: .*$", f"{field}: {value}", config, flags=re.M)
+            if count != 1:
+                raise ValueError(f"generator example must define {field} once")
+        for section in ("float_rate", "repricing_schedule", "principal_schedule", "subsidy"):
+            config, count = re.subn(rf"^{section}:\n  share: .*$", f"{section}:\n  share: 0", config, flags=re.M)
+            if count != 1:
+                raise ValueError(f"generator example must define {section}.share once")
+    if profile in {"ordinary", "million"}:
+        upper_term = "3m" if profile == "million" else "5y"
+        config, count = re.subn(
+            r"(?m)^remaining_term:\n(?:^  - [^\n]*\n)+",
+            f"remaining_term:\n  - {{ min: 1m, max: {upper_term} }}\n",
+            config,
+        )
+        if count != 1:
+            raise ValueError("generator example must define remaining_term once")
+    path.write_text(config)
+    return deals

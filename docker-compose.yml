@@ -1,9 +1,3 @@
-name: zimmes
-
+name: zimmes-baseline
 include:
-  - path: ./devops/postgres/compose.yml
-  - path: ./devops/nats/compose.yml
-  - path: ./devops/s3/compose.yml
-  - path: ./devops/control-plane/compose.yml
-  - path: ./devops/data-prep/compose.yml
-  - path: ./devops/cashflow/compose.yml
+  - path: ./devops/apps/compose.yaml

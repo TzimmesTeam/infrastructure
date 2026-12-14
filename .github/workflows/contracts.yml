@@ -1,0 +1,37 @@
+name: Contracts
+on:
+  pull_request:
+  push:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Buf
+        run: |
+          curl -fsSL --retry 3 https://github.com/bufbuild/buf/releases/download/v1.50.0/buf-Linux-x86_64 -o "$RUNNER_TEMP/buf"
+          echo "154ea883ce098eac4fa106ff9ee4e4964bb97f809dd8ec9c34a432b466ce1494  $RUNNER_TEMP/buf" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/buf"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Check contracts and deployment package
+        run: |
+          make contracts-lint package
+          docker compose config --quiet
+      - name: Compare with pull request base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git cat-file -e "$BASE:contracts/buf.yaml" 2>/dev/null; then
+            git archive "$BASE" contracts | tar -x -C "$RUNNER_TEMP"
+            cd contracts
+            buf breaking --against "$RUNNER_TEMP/contracts"
+          else
+            echo "First contract baseline"
+          fi

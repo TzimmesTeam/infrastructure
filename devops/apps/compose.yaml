@@ -1,0 +1,216 @@
+name: zimmes-baseline
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: control_plane
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d control_plane"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  migrate:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: control_plane
+    volumes:
+      - ./migrate.sh:/migrate.sh:ro
+      - ../../migrations:/migrations:ro
+    entrypoint: ["/bin/sh", "/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  nats:
+    image: nats:2.10-alpine
+    command: ["-js", "-m", "8222", "-sd", "/data"]
+    volumes:
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8222/healthz?js-enabled-only=true"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  localstack:
+    image: localstack/localstack:3.8
+    environment:
+      SERVICES: sqs
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    volumes:
+      - ./init-sqs.sh:/etc/localstack/init/ready.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "awslocal sqs get-queue-url --queue-name data-prep-raw-events >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  event-bridge:
+    image: ${ZIMMES_REGISTRY:-ghcr.io/tzimmesteam}/data-prep-event-bridge:${EVENT_BRIDGE_TAG:-latest}
+    pull_policy: ${PULL_POLICY:-always}
+    environment:
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SQS_ENDPOINT: http://localstack:4566
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/data-prep-raw-events
+    depends_on:
+      localstack:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  minio:
+    image: ${BASELINE_MINIO_IMAGE:-pgsty/minio:RELEASE.2026-04-17T00-00-00Z}
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_NOTIFY_WEBHOOK_ENABLE_RAW_EVENTS: "on"
+      MINIO_NOTIFY_WEBHOOK_ENDPOINT_RAW_EVENTS: http://event-bridge:8080/events
+      MINIO_NOTIFY_WEBHOOK_QUEUE_DIR_RAW_EVENTS: /data/events
+    volumes:
+      - minio-data:/data
+    depends_on:
+      event-bridge:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+
+  bucket-init:
+    image: ${BASELINE_MC_IMAGE:-pgsty/mc:RELEASE.2026-12-07T07-00-00Z}
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc alias set baseline http://minio:9000 minioadmin minioadmin
+        mc mb --ignore-existing baseline/raw baseline/curated baseline/quarantine
+        configured=$$(mc event list baseline/raw)
+        case "$$configured" in
+          *arn:minio:sqs::RAW_EVENTS:webhook*) ;;
+          *) mc event add baseline/raw arn:minio:sqs::RAW_EVENTS:webhook --event put --suffix .csv ;;
+        esac
+
+  curves:
+    image: ${ZIMMES_REGISTRY:-ghcr.io/tzimmesteam}/control-plane-curves:${CURVES_TAG:-latest}
+    pull_policy: ${PULL_POLICY:-always}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/api/v1/curves', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  control-plane:
+    image: ${ZIMMES_REGISTRY:-ghcr.io/tzimmesteam}/control-plane:${CONTROL_PLANE_TAG:-latest}
+    pull_policy: ${PULL_POLICY:-always}
+    command: ["-config", "/app/config/baseline.yaml"]
+    volumes:
+      - ./control-plane.yaml:/app/config/baseline.yaml:ro
+    environment:
+      GRPC_ADDRESS: "0.0.0.0:9090"
+      RUN_QUEUE_TTL: ${BASELINE_QUEUE_TTL:-30m}
+      RUN_BATCH_SIZE: ${BASELINE_BATCH_SIZE:-100}
+      RUN_MAX_ATTEMPTS: ${BASELINE_MAX_ATTEMPTS:-1}
+      CP_TEST_DROP_ACK: ${CP_TEST_DROP_ACK:-false}
+      RUN_LEASE_TTL: ${BASELINE_LEASE_TTL:-5m}
+    ports:
+      - "127.0.0.1:${BASELINE_CP_PORT:-18081}:8081"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      nats:
+        condition: service_healthy
+      bucket-init:
+        condition: service_completed_successfully
+      curves:
+        condition: service_healthy
+
+  data-prep:
+    image: ${ZIMMES_REGISTRY:-ghcr.io/tzimmesteam}/data-prep:${DATA_PREP_TAG:-latest}
+    pull_policy: ${PULL_POLICY:-always}
+    volumes:
+      - ./data-prep.yaml:/config/local.yml:ro
+    environment:
+      PREP_WORKERS: ${BASELINE_PREP_WORKERS:-4}
+      PREP_ROW_GROUP_ROWS: ${PREP_ROW_GROUP_ROWS:-32}
+    ports:
+      - "127.0.0.1:${BASELINE_PREP_PORT:-18080}:8080"
+    depends_on:
+      control-plane:
+        condition: service_started
+      localstack:
+        condition: service_healthy
+      bucket-init:
+        condition: service_completed_successfully
+
+  generator:
+    profiles: [tools]
+    image: ${ZIMMES_REGISTRY:-ghcr.io/tzimmesteam}/deals-generator:${GENERATOR_TAG:-latest}
+    pull_policy: ${PULL_POLICY:-always}
+    environment:
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: minioadmin
+      S3_SECRET_ACCESS_KEY: minioadmin
+      S3_USE_PATH_STYLE: "true"
+      S3_RAW_BUCKET: raw
+    volumes:
+      - ./portfolio.yml:/config/portfolio.yml:ro
+    command: ["-config", "/config/portfolio.yml"]
+    depends_on:
+      bucket-init:
+        condition: service_completed_successfully
+
+  cashflow:
+    image: ${ZIMMES_REGISTRY:-ghcr.io/tzimmesteam}/tzummes_team_calculation_worker:${CASHFLOW_TAG:-latest}
+    pull_policy: ${PULL_POLICY:-always}
+    environment:
+      WORKER_TEST_DROP_ACK: ${WORKER_TEST_DROP_ACK:-false}
+      NATS_URL: nats://nats:4222
+      NATS_STREAM: CONTROL_PLANE
+      NATS_PREFIX: calc
+      DB_DSN: postgres://zimmes_worker:zimmes_worker@postgres:5432/control_plane?sslmode=disable
+      S3_ENDPOINT: http://minio:9000
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      WORKER_THREADS: ${BASELINE_CALC_THREADS:-4}
+      WORKER_MAX_ACTIVE: ${WORKER_MAX_ACTIVE:-}
+      WORKER_MEMORY_BYTES: ${WORKER_MEMORY_BYTES:-536870912}
+      WORKER_FOOTER_CACHE_BYTES: ${WORKER_FOOTER_CACHE_BYTES:-8388608}
+      WORKER_BATCH_ROWS: ${WORKER_BATCH_ROWS:-32}
+      WORKER_ACK_WAIT_MS: ${WORKER_ACK_WAIT_MS:-60000}
+      WORKER_PIN_THREADS: ${WORKER_PIN_THREADS:-false}
+      WORKER_BASELINE_IO: ${WORKER_BASELINE_IO:-false}
+      WORKER_PV_MODE: ${WORKER_PV_MODE:-auto}
+      WORKER_FULL_READ: ${WORKER_FULL_READ:-false}
+      WORKER_TEST_PAUSE_BEFORE_PUBLISH_MS: ${WORKER_TEST_PAUSE_BEFORE_PUBLISH_MS:-0}
+    depends_on:
+      control-plane:
+        condition: service_started
+      bucket-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:
+  nats-data:
+  minio-data:
