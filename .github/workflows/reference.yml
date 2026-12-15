@@ -1,0 +1,20 @@
+name: Reference checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make reference-test
+  restricted:
+    if: github.event_name == 'workflow_dispatch' && github.ref_protected
+    environment: reference
+    runs-on: [self-hosted, reference]
+    steps:
+      - uses: actions/checkout@v4
+      - run: make reference-release
+        env:
+          REFERENCE_DIR: ${{ vars.REFERENCE_DIR }}
+          ACTUAL_DIR: ${{ vars.ACTUAL_DIR }}

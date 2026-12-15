@@ -1,0 +1,19 @@
+services:
+  control-plane:
+    ports: !reset []
+    deploy:
+      replicas: ${NT_PLANES:-5}
+    environment:
+      RUN_BATCH_SIZE: "${NT_BATCH:-8192}"
+  data-prep:
+    environment:
+      PREP_ROW_GROUP_ROWS: "${NT_GROUP:-4096}"
+  cashflow:
+    deploy:
+      replicas: ${NT_WORKERS:-1}
+    environment:
+      WORKER_THREADS: "${NT_THREADS:-4}"
+      WORKER_BATCH_ROWS: "${NT_ROWS:-2048}"
+      WORKER_MAX_ACTIVE: "${NT_ACTIVE:-4}"
+      WORKER_MEMORY_BYTES: "1073741824"
+      WORKER_BASELINE_IO: "true"

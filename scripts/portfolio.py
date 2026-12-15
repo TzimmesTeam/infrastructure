@@ -10,6 +10,9 @@ REPORT_DATE = date.fromisoformat(os.environ.get("BASELINE_REPORT_DATE", "2026-11
 DEAL_COUNTS = {"ordinary": 256, "heavy": 1024, "coverage": 1024, "million": 1_000_000}
 
 
+REPORT_PROFILES = ("million", "ordinary", "heavy", "annuity", "floating", "prepayment", "dense")
+
+
 def write_portfolio(path, profile, snapshot_id, deals=None):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", snapshot_id):
         raise ValueError(f"invalid snapshot id {snapshot_id!r}")
@@ -64,7 +67,20 @@ def write_portfolio(path, profile, snapshot_id, deals=None):
             config, count = re.subn(rf"^{section}:\n  share: .*$", f"{section}:\n  share: 0", config, flags=re.M)
             if count != 1:
                 raise ValueError(f"generator example must define {section}.share once")
-    if profile in {"ordinary", "million"}:
+    if profile in {"annuity", "prepayment", "dense"}:
+        config = re.sub(r"(?m)^discriminator_mix:\n(?:^  [A-Z]+: [^\n]*\n)+",
+                        "discriminator_mix:\n  ANN: 1\n", config)
+    if profile in {"floating", "dense"}:
+        config = re.sub(r"(?m)^float_rate:\n  share: .*", "float_rate:\n  share: 1", config)
+    if profile == "prepayment":
+        config = re.sub(r"(?m)^liabilities: .*", "liabilities: { share: 0 }", config)
+        config = re.sub(r"(?m)^  assets:\n(?:    - [^\n]*\n)+",
+                        "  assets:\n    - { product: mortgage, behavior_model: PREPAYMENT_MORTGAGE, weight: 1 }\n", config)
+    if profile == "dense":
+        config = re.sub(r"(?m)^remaining_term:\n(?:^  - [^\n]*\n)+",
+                        "remaining_term:\n  - { min: 39y, max: 40y }\n", config)
+        config = re.sub(r"(?m)^  (regular_period|repricing_period): .*", r"  \1: { 1M: 1 }", config)
+    if profile in {"ordinary", "million", "annuity", "floating", "prepayment"}:
         upper_term = "3m" if profile == "million" else "5y"
         config, count = re.subn(
             r"(?m)^remaining_term:\n(?:^  - [^\n]*\n)+",

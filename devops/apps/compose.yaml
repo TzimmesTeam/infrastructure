@@ -1,6 +1,36 @@
 name: zimmes-baseline
 
 services:
+  report-ui:
+    profiles: [reports]
+    image: nginx:1.28-alpine
+    volumes:
+      - ${REPORT_UI_DIR:-../../../small_ui}/dist:/usr/share/nginx/html:ro
+      - ${REPORT_UI_DIR:-../../../small_ui}/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:${REPORT_UI_PORT:-28082}:8080"
+    depends_on:
+      control-plane:
+        condition: service_started
+        restart: true
+
+  clickhouse:
+    profiles: [analytics]
+    image: clickhouse/clickhouse-server:25.8-alpine
+    mem_limit: 3g
+    cpus: 2
+    environment:
+      CLICKHOUSE_USER: reporter
+      CLICKHOUSE_PASSWORD: ${REPORT_CH_PASSWORD:-}
+    volumes:
+      - report-analytics:/var/lib/clickhouse
+      - ../../migrations/clickhouse:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping | grep Ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -104,6 +134,8 @@ services:
       - |
         mc alias set baseline http://minio:9000 minioadmin minioadmin
         mc mb --ignore-existing baseline/raw baseline/curated baseline/quarantine
+        mc mb --ignore-existing baseline/reports
+        mc version enable baseline/reports
         configured=$$(mc event list baseline/raw)
         case "$$configured" in
           *arn:minio:sqs::RAW_EVENTS:webhook*) ;;
@@ -127,6 +159,9 @@ services:
       - ./control-plane.yaml:/app/config/baseline.yaml:ro
     environment:
       GRPC_ADDRESS: "0.0.0.0:9090"
+      REPORT_BUCKET: ${REPORT_BUCKET:-""}
+      REPORT_CH_URL: ${REPORT_CH_URL:-}
+      REPORT_CH_PASSWORD: ${REPORT_CH_PASSWORD:-}
       RUN_QUEUE_TTL: ${BASELINE_QUEUE_TTL:-30m}
       RUN_BATCH_SIZE: ${BASELINE_BATCH_SIZE:-100}
       RUN_MAX_ATTEMPTS: ${BASELINE_MAX_ATTEMPTS:-1}
@@ -211,6 +246,7 @@ services:
         condition: service_completed_successfully
 
 volumes:
+  report-analytics:
   postgres-data:
   nats-data:
   minio-data:

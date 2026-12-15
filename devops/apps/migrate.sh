@@ -75,6 +75,9 @@ $roles$;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.cp_runs, public.cp_batches, public.cp_tasks TO zimmes_control_plane;
 GRANT SELECT, INSERT ON public.cp_accepted_attempts TO zimmes_control_plane;
+GRANT SELECT, INSERT, UPDATE ON public.cp_reports TO zimmes_control_plane;
+GRANT SELECT, INSERT, UPDATE ON public.cp_report_imports TO zimmes_control_plane;
+GRANT SELECT ON worker_results.accepted_pv TO zimmes_control_plane;
 
 GRANT USAGE ON SCHEMA worker_results TO zimmes_control_plane, zimmes_worker, zimmes_reader;
 GRANT SELECT ON worker_results.completed_attempts TO zimmes_control_plane;

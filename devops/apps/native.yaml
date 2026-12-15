@@ -1,0 +1,15 @@
+services:
+  control-plane:
+    environment:
+      NATIVE_S3: "true"
+      RUN_BATCH_SIZE: ${BASELINE_BATCH_SIZE:-2048}
+      REPORT_BUCKET: reports
+  data-prep:
+    environment:
+      PREP_ROW_GROUP_ROWS: ${PREP_ROW_GROUP_ROWS:-1024}
+  cashflow:
+    image: ${NATIVE_WORKER_IMAGE:?set NATIVE_WORKER_IMAGE}
+    environment:
+      WORKER_RESULT_BUCKET: reports
+      WORKER_BATCH_ROWS: ${WORKER_BATCH_ROWS:-128}
+      DB_DSN: ""

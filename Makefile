@@ -1,4 +1,14 @@
 .DEFAULT_GOAL := up
+.PHONY: reference-test reference-diagnostic reference-release
+reference-test:
+	python3 -m unittest discover -s tests
+
+reference-diagnostic: reference-test
+	python3 scripts/compare_reference.py --diagnostic "../MAI-check.csv" --portfolio "../data-prep/deals.csv"
+
+reference-release: reference-test
+	@test -n "$(REFERENCE_DIR)" && test -n "$(ACTUAL_DIR)" || { echo "Set REFERENCE_DIR and ACTUAL_DIR"; exit 1; }
+	python3 scripts/compare_reference.py --release "$(REFERENCE_DIR)" --actual "$(ACTUAL_DIR)"
 COMPOSE := docker compose -f devops/apps/compose.yaml
 BASELINE_CP_PORT ?= 18081
 BASELINE_PREP_PORT ?= 18080

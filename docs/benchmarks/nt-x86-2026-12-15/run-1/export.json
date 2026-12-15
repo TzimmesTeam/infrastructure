@@ -1,0 +1,9 @@
+{
+  "run_id": "f92babf8-d384-52f4-8ecc-ea5edade1bdc",
+  "csv_rows": 21000000,
+  "csv_seconds": 149.1710160969999,
+  "xlsx_seconds": 2.3222459609999078,
+  "xlsx_date": "2027-02-18",
+  "xlsx_scenario": "base",
+  "xlsx_rows": 48456
+}
