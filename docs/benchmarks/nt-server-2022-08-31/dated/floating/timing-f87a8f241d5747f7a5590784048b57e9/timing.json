@@ -1,0 +1,70 @@
+{
+  "run": {
+    "native_s3": true,
+    "report_bucket": "reports",
+    "report_revision": "ac9bc479a5a0bcf2d448316d8a3a6344fd0567d3494f9d1ae8a9a98cfee2a40c",
+    "run_id": "7879389e-fad8-52db-b29b-6e48dbcbdc80",
+    "snapshot_id": "timing-f87a8f241d5747f7a5590784048b57e9",
+    "portfolio_id": "timing-f87a8f241d5747f7a5590784048b57e9",
+    "report_dttm": "2022-08-31",
+    "curves_uri": "s3://curated/curve_snapshots/run_id=7879389e-fad8-52db-b29b-6e48dbcbdc80/plan=da19752d-025f-4868-9348-8faf62b1ee64/curves.parquet",
+    "prepared_uri": "s3://curated/source=generator/ingest_date=2022-08-31/snapshot_id=timing-f87a8f241d5747f7a5590784048b57e9/deals.parquet",
+    "source_etag": "2c0ba08201cd76e112cbde4a33e0e43a",
+    "source_size_bytes": 86789,
+    "curves_etag": "a9a22f67fbd92662ecca6bc1152251fd",
+    "engine_version": "v2.1",
+    "defaulted_fields": [
+      "portfolio_id"
+    ],
+    "prepared": true,
+    "state": "succeeded",
+    "total_deals": 256,
+    "total_batches": 1,
+    "planning_attempts": 1,
+    "planning_until": "0001-01-01T00:00:00Z",
+    "results_ready": true,
+    "created_at": "2026-12-15T08:49:58.892962535Z",
+    "updated_at": "2026-12-15T08:49:59.984685611Z"
+  },
+  "dispatch_ns": 784788331756,
+  "summary_ns": 785708454254,
+  "seconds": 0.920122498,
+  "rows": 123858,
+  "dispatches": 1,
+  "retries": 0,
+  "republishes": 0,
+  "slowest_batch": "d2baf995-9fc7-5e4a-aca2-d72164d59150",
+  "slowest_seconds": 0.747530811,
+  "deals_per_second": 278.22382406304337,
+  "within_100s": true,
+  "tasks_by_worker": {
+    "cashflow-4": 1
+  },
+  "dispatch_to_worker_ms": [
+    0.83836
+  ],
+  "stage_sums": {
+    "encode_us": 25805,
+    "upload_us": 27811,
+    "upload_bytes": 2180151,
+    "input_us": 7135,
+    "calc_us": 2590,
+    "packing_us": 3821,
+    "pv_us": 5783,
+    "copy_us": 53735,
+    "commit_us": 4097,
+    "report_us": 14818,
+    "parquet_us": 94587,
+    "put_us": 102658,
+    "readback_us": 11879,
+    "part_bytes": 934219,
+    "verify_us": 652120,
+    "tx_us": 8570
+  },
+  "uploaded_bytes_per_second": 2369413.8603705787,
+  "oom_killed": 0,
+  "profile": "floating",
+  "hardware": "x86_64 12 CPUs 61779902464 bytes",
+  "config_sha256": "728cf238149450897d72963c4e79210af4b56605a8eeb837cac7ed57f331bc75",
+  "target_passed": false
+}

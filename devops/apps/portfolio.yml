@@ -37,7 +37,7 @@ seed: 0
 deals: 256
 
 # Отчётная дата: пишется в report_dttm и deal_report_dttm; от неё считаются сроки.
-report_date: 2026-11-28
+report_date: null  # GENERATOR_MARKET_DIR/curve.json
 
 # Первый deal_id; дальше id идут подряд: 1, 2, 3, ... Внутри файла id уникальны.
 deal_id_start: 1
@@ -83,10 +83,7 @@ deal_age: { min: 0d, max: 15y }
 
 # Валюта (currency_id), веса. Только коды ISO 4217, которые знает data-prep.
 currencies:
-  RUB: 0.85
-  USD: 0.07
-  EUR: 0.05
-  CNY: 0.03
+  RUB: 1
 
 # Сумма основного долга current_principal_amt, диапазон в единицах валюты.
 # Распределение лог-равномерное: мелких и крупных сделок примерно поровну по порядкам
@@ -174,8 +171,8 @@ accrued_interest: { share: 0.20, max_ratio: 0.02 }
 # Остальные сделки — FIXED, их ставка берётся из fixed_rate.
 float_rate:
   share: 0.30
-  indicators: { CBKEY1M: 0.50, CBKEY3M: 0.20, RUONIA: 0.30 }
-  base_rate: { min: 0.05, max: 0.21 }
+  indicators: { CBKEY1M: 1 }
+  base_rate: null  # GENERATOR_MARKET_DIR/rates.json
   spread: { min: -0.02, max: 0.05 }
   repricing_period: { 1M: 0.50, 3M: 0.30, 6M: 0.10, 45D: 0.10 }
   lag: { none: 0.70, -1M: 0.20, -2M: 0.10 }
