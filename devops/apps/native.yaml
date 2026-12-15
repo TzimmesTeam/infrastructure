@@ -8,7 +8,7 @@ services:
     environment:
       PREP_ROW_GROUP_ROWS: ${PREP_ROW_GROUP_ROWS:-1024}
   cashflow:
-    image: ${NATIVE_WORKER_IMAGE:?set NATIVE_WORKER_IMAGE}
+    image: ${NATIVE_WORKER_IMAGE:-zimmes/tzummes_team_calculation_worker:8b8df80}
     environment:
       WORKER_RESULT_BUCKET: reports
       WORKER_BATCH_ROWS: ${WORKER_BATCH_ROWS:-128}

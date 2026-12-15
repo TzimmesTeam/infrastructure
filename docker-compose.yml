@@ -1,3 +1,7 @@
-name: zimmes-baseline
+name: zimmes
 include:
-  - path: ./devops/apps/compose.yaml
+  - path:
+      - ./devops/apps/compose.yaml
+      - ./devops/apps/native.yaml
+      - ./devops/apps/benchmark.yaml
+      - ./devops/apps/stack.yaml
