@@ -1,5 +1,6 @@
 """Build only missing application images from verified Git revisions."""
 import json
+import sys
 import subprocess
 import tempfile
 from pathlib import Path
@@ -17,8 +18,8 @@ SOURCES = {
     "event-bridge": ("data-prep", "e8e5d8a1d36c70508cf2c18b34c0e64c2dd557c0", ".",
                      ["-f", "deploy/event-bridge/Dockerfile"]),
     "generator": ("deals-generator", "f500b39062bdb030d86c0a5c9b4ac7b1993a801b", ".", []),
-    "report-ui": ("small_ui", "c6906d1f456470bd1c53826f3fff15b88bd7eaf6ca3ded3b20fdb45e6b7e11d0", ".", []),
-    "cashflow": (WORKER, "8b8df8016bf72876b529ca2a826e9f01b300df6e", "..",
+    "report-ui": ("small_ui", "d022a18a9902ff75b35f86e2b6a99a8534e3f99fa201b83aa463f1a89841b0be", ".", []),
+    "cashflow": (WORKER, "71c4438e2abe7097831387ec413c8591fd84e22b", "..",
                  ["-f", WORKER + "/Dockerfile"]),
 }
 
@@ -56,5 +57,21 @@ def prepare():
                            cwd=(source / context).resolve(), check=True)
 
 
+def trace_sources():
+    """Fetch the exact worker used for replay, once per revision."""
+    revision = SOURCES["cashflow"][1]
+    root = Path("dist") / "trace" / revision
+    target = root / WORKER
+    if not (target / "tools/deal_trace.cpp").is_file():
+        root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=root) as tmp:
+            source = checkout(Path(tmp), WORKER, revision)
+            source.rename(target)
+    return root
+
+
 if __name__ == "__main__":
-    prepare()
+    if sys.argv[1:] == ["--trace-sources"]:
+        print(trace_sources())
+    else:
+        prepare()

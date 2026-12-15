@@ -21,8 +21,11 @@ PREP_URL := http://127.0.0.1:$(BASELINE_PREP_PORT)
 config:
 	$(COMPOSE) --profile tools config --quiet
 
+TRACE_ROOT = $(if $(wildcard tzummes_team_calculation_worker/tools/deal_trace.cpp),.,$$(python3 scripts/stack_images.py --trace-sources))
+TRACE_FILES := $(addprefix tzummes_team_calculation_worker/,include src/domain src/adapters/arrow/cashflow_arrow.cpp tools/deal_trace.cpp LICENSE.txt)
 images: config
 	python3 scripts/stack_images.py
+	tar -cf - scripts/portfolio.py devops/apps/dashboard/*.py devops/apps/dashboard/Dockerfile devops/apps/portfolio.yml -C $(TRACE_ROOT) $(TRACE_FILES) | docker build -f devops/apps/dashboard/Dockerfile -t zimmes/dashboard:local -
 
 pull: images
 	$(COMPOSE) pull postgres nats localstack minio bucket-init clickhouse
@@ -53,8 +56,9 @@ check: health
 
 package: config
 	mkdir -p dist
-	tar -czf dist/zimmes-infrastructure.tar.gz contracts Makefile README.md docker-compose.yml devops/apps/*.yaml devops/apps/*.sh devops/apps/portfolio.yml devops/apps/market/curve.json devops/apps/market/rates.json migrations/*/*.sql \
-		scripts/*.py docs/baseline/*.json docs/baseline/v2.1/*.json docs/integration.md docs/verification-v2.1.md
+	tar -czf dist/zimmes-infrastructure.tar.gz devops/apps/dashboard/*.py devops/apps/dashboard/Dockerfile contracts Makefile README.md docker-compose.yml devops/apps/*.yaml devops/apps/*.sh devops/apps/portfolio.yml devops/apps/market/curve.json devops/apps/market/rates.json migrations/*/*.sql \
+		scripts/*.py docs/baseline/*.json docs/baseline/v2.1/*.json docs/integration.md docs/verification-v2.1.md -C $(TRACE_ROOT) $(TRACE_FILES)
+
 
 .PHONY: contracts contracts-lint contracts-check
 contracts:
