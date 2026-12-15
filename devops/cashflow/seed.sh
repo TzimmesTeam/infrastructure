@@ -14,6 +14,8 @@ if [ "${#snapshot_id}" -gt 128 ]; then
   exit 1
 fi
 
-raw_uri="s3://${S3_RAW_BUCKET}/source=core_banking/ingest_date=2022-08-31/snapshot_id=${snapshot_id}/deals.csv"
+ingest_date=$(awk -F';' 'NR>1 {split($3, d, "."); value=d[3] "-" d[2] "-" d[1]; if (NR>2 && value!=first) exit 1; first=value} END {print first}' /fixtures/deals.csv)
+date -d "$ingest_date" +%F >/dev/null
+raw_uri="s3://${S3_RAW_BUCKET}/source=core_banking/ingest_date=${ingest_date}/snapshot_id=${snapshot_id}/deals.csv"
 aws --endpoint-url http://s3:8333 s3 cp /fixtures/deals.csv "$raw_uri" --only-show-errors
 printf '%s\n' "$snapshot_id"

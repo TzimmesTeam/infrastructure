@@ -1,0 +1,70 @@
+{
+  "run": {
+    "native_s3": true,
+    "report_bucket": "reports",
+    "report_revision": "3772d728bfdc9b29334abeee73bc354a28b49cd7e77a6f1ffa1f9c91b8139409",
+    "run_id": "07e88eac-c493-5d42-88b3-39a640543bf8",
+    "snapshot_id": "timing-e32b068cef6e4b1481cfa0abebeeb8a3",
+    "portfolio_id": "timing-e32b068cef6e4b1481cfa0abebeeb8a3",
+    "report_dttm": "2022-08-31",
+    "curves_uri": "s3://curated/curve_snapshots/run_id=07e88eac-c493-5d42-88b3-39a640543bf8/plan=23f6b63e-aacf-4b7b-95f8-36a39e4860f8/curves.parquet",
+    "prepared_uri": "s3://curated/source=generator/ingest_date=2022-08-31/snapshot_id=timing-e32b068cef6e4b1481cfa0abebeeb8a3/deals.parquet",
+    "source_etag": "08992e8c7b68f09add1dc427a0363db4",
+    "source_size_bytes": 78511,
+    "curves_etag": "a9a22f67fbd92662ecca6bc1152251fd",
+    "engine_version": "v2.1",
+    "defaulted_fields": [
+      "portfolio_id"
+    ],
+    "prepared": true,
+    "state": "succeeded",
+    "total_deals": 256,
+    "total_batches": 1,
+    "planning_attempts": 1,
+    "planning_until": "0001-01-01T00:00:00Z",
+    "results_ready": true,
+    "created_at": "2026-12-15T08:50:04.887152927Z",
+    "updated_at": "2026-12-15T08:50:05.976883942Z"
+  },
+  "dispatch_ns": 790788116214,
+  "summary_ns": 791700397185,
+  "seconds": 0.912280971,
+  "rows": 97405,
+  "dispatches": 1,
+  "retries": 0,
+  "republishes": 0,
+  "slowest_batch": "7ba3d782-4260-5c12-97e7-a0542c0172d4",
+  "slowest_seconds": 0.666110735,
+  "deals_per_second": 280.6153017960954,
+  "within_100s": true,
+  "tasks_by_worker": {
+    "cashflow-4": 1
+  },
+  "dispatch_to_worker_ms": [
+    0.687283
+  ],
+  "stage_sums": {
+    "encode_us": 28200,
+    "upload_us": 48742,
+    "upload_bytes": 2016820,
+    "input_us": 7326,
+    "calc_us": 1527,
+    "packing_us": 3506,
+    "pv_us": 6268,
+    "copy_us": 70966,
+    "commit_us": 9908,
+    "parquet_us": 73490,
+    "put_us": 72315,
+    "readback_us": 8615,
+    "part_bytes": 837154,
+    "verify_us": 551776,
+    "tx_us": 7290,
+    "report_us": 9476
+  },
+  "uploaded_bytes_per_second": 2210744.347532817,
+  "oom_killed": 0,
+  "profile": "ordinary",
+  "hardware": "x86_64 12 CPUs 61779902464 bytes",
+  "config_sha256": "728cf238149450897d72963c4e79210af4b56605a8eeb837cac7ed57f331bc75",
+  "target_passed": false
+}

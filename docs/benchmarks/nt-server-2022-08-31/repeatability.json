@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "run_id": "ab4743da-268e-5fda-840b-54c693fe44ad",
+      "seconds": 42.331329999,
+      "changed_totals": 0,
+      "passed": true,
+      "max_npv_diff": "0E-8"
+    },
+    {
+      "run_id": "07dcefaa-09a2-5787-b413-fd3da286f426",
+      "seconds": 47.957041845,
+      "changed_totals": 0,
+      "passed": true,
+      "max_npv_diff": "0E-8"
+    },
+    {
+      "run_id": "73c4c8ab-6db7-5afa-86ad-a7133d284b72",
+      "seconds": 55.037479482,
+      "changed_totals": 0,
+      "passed": true,
+      "max_npv_diff": "0E-8"
+    }
+  ]
+}

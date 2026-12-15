@@ -1,12 +1,21 @@
 """Derive reproducible workload profiles from the infrastructure template."""
 
+import json
 import os
 import re
 from datetime import date
 from pathlib import Path
 
 INFRA = Path(__file__).resolve().parents[1]
-REPORT_DATE = date.fromisoformat(os.environ.get("BASELINE_REPORT_DATE", "2026-11-28")).isoformat()
+MARKET = INFRA / "devops/apps" / os.environ.get("MARKET_DIR", "market")
+SNAPSHOT = json.loads((MARKET / "curve.json").read_text())
+REPORT_DATE = date.fromisoformat(os.environ.get("BASELINE_REPORT_DATE", SNAPSHOT["report_date"])).isoformat()
+if REPORT_DATE != SNAPSHOT["report_date"]:
+    raise ValueError("portfolio date does not match the market snapshot")
+FIXINGS = json.loads((MARKET / "rates.json").read_text())["CBKEY1M"]
+if not FIXINGS or any(row["from"] > REPORT_DATE for row in FIXINGS):
+    raise ValueError("empty history or future CB fixing")
+KEY_RATE = max(FIXINGS, key=lambda row: row["from"])["value"]
 DEAL_COUNTS = {"ordinary": 256, "heavy": 1024, "coverage": 1024, "million": 1_000_000}
 
 
@@ -28,6 +37,7 @@ def write_portfolio(path, profile, snapshot_id, deals=None):
         "deals": str(deals),
         "workers": "4",
         "report_date": REPORT_DATE,
+        "  base_rate": f"{{ min: {KEY_RATE}, max: {KEY_RATE} }}",
         "  ingest_date": REPORT_DATE,
         "  snapshot_id": snapshot_id,
     }
