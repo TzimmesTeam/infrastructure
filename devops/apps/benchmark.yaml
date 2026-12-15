@@ -1,0 +1,15 @@
+services:
+  control-plane:
+    ports: !reset []
+    deploy:
+      replicas: 5
+    environment:
+      RUN_BATCH_SIZE: "8192"
+  data-prep:
+    environment:
+      PREP_ROW_GROUP_ROWS: "4096"
+  cashflow:
+    environment:
+      WORKER_BATCH_ROWS: "2048"
+      WORKER_MAX_ACTIVE: "4"
+      WORKER_MEMORY_BYTES: "1073741824"

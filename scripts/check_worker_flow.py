@@ -494,6 +494,23 @@ def run_flow(args):
         recovery = time.monotonic() - started - elapsed
     batches = request(f"{control}/v1/runs/{run_id}/batches")
     db = read_database(run_id)
+    if run.get("native_s3") and run["results_ready"]:
+        if args.reference:
+            raise RuntimeError("legacy SQL digests require a PostgreSQL run; use check_report.py for S3")
+        summary = request(f"{control}/v1/runs/{run_id}/summary")
+        if summary["revision"] != run["report_revision"] or summary["summary"]["deals"] != deals:
+            raise RuntimeError("report coverage or revision mismatch")
+        if len(batches) != run["total_batches"] or not all(batch.get("manifest") for batch in batches):
+            raise RuntimeError("missing accepted manifest")
+        winners = postgres(f"SELECT count(*) FROM cp_accepted_attempts WHERE run_id='{run_id}'")
+        if int(winners) != len(batches):
+            raise RuntimeError("duplicate or missing accepted attempts")
+        destination = args.output / snapshot
+        destination.mkdir(parents=True)
+        (destination / "run.json").write_text(json.dumps({"run": run, "summary": summary,
+            "elapsed_seconds": elapsed, "batches": batches}, indent=2))
+        print(run_id, "S3 report ready:", summary["summary"]["rows"], "rows")
+        return
     results = read_large_results(run_id) if deals >= 100_000 else read_results(run_id)
     generated = deals
     coverage = args.profile == "coverage" and args.case != "stale-source"

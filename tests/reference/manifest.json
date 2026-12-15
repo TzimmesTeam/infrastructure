@@ -1,0 +1,20 @@
+{
+  "diagnostic": {
+    "analytics.xlsx": "45089d669322a53dfc6fdcb866836fe711aaced60c1acc6dde6ceff4386d9397",
+    "irrbb.xlsx": "85fcce0b76c17e1da2d1a4cf89b903eca3a5f19d7bdc69671d0479164b630d41",
+    "mai-input.csv": "90204a113e043e7781cae7f1e978afab3284723225c158e542f8625e2f9afabf",
+    "MAI-check.csv": "fddc357e4c09cfacb472e6a20e89520e2851911d2ced882dbd2b15c643c1758a",
+    "assignment.docx": "4c5aa6e5388ad7e3c0872883ebbc19047e36c2ce65511639028ff16302cc3a0b",
+    "curve.xlsx": "07d9bae3ec0a68202a34f8b58595c3e6430cc776b5635b62340166f99165d2aa",
+    "stress.xlsx": "505b67fdd0a5e34236265683666ceee469673bbc1797142b468259fe98bb97b4",
+    "factors.xlsx": "8aabb669244a8e1c6d85af02f8429457aef20fb143a003dd78c1f3eddbae6118"
+  },
+  "release": {
+    "mai-input.csv": null,
+    "mai-events.csv": null,
+    "cbkey1m.csv": null,
+    "rules.json": null,
+    "analytics.xlsx": null,
+    "excel-values.csv": null
+  }
+}

@@ -185,3 +185,75 @@ Cashflow и PV сейчас измеряются вместе с историч�
 | YaFF | Для локальных неизменяемых справочников без Arrow, в первую очередь исторических ставок или локального снимка коэффициентов. Оценивать прямое чтение через mmap, цену построения, память и равенство исходных значений |
 
 YaFF планируется для данных, которые C++-воркер читает локально. На этапе 0 `rates.json` служит историческим входом Cashflow, CSV — входом Data Prep, Parquet — форматом снапшота. Для будущего YaFF-кеша контрольными данными служат те же ставки. [Документация YaFF](https://yaff.tech/docs/en/)
+
+## Нагрузочный тест S3 и small_ui
+
+Цель в 100 секунд для 1 500 000 сделок пока не подтверждена. Команды выполняются
+из `infrastructure` с соседними репозиториями проекта. Нужны Docker Compose v2,
+доступ к GHCR, свободные порты 18080, 18081 и 28082, а также минимум 30 ГиБ
+на хосте. Отдельно проверьте свободное место внутри Docker VM.
+
+```bash
+export COMPOSE_PROJECT_NAME=irrbb-bench COMPOSE_PROFILES=reports
+export COMPOSE_FILE=devops/apps/compose.yaml:devops/apps/native.yaml
+export ZIMMES_COMPOSE_FILE="$COMPOSE_FILE"
+export NATIVE_WORKER_IMAGE=irrbb-worker:bench PULL_POLICY=missing
+export CONTROL_PLANE_TAG=bench DATA_PREP_TAG=bench
+export BASELINE_MAX_ATTEMPTS=3 WORKER_BATCH_ROWS=1024
+(cd ../small_ui && npm ci && npm run build)
+docker build -t ghcr.io/tzimmesteam/control-plane:bench ../control-plane
+docker build --build-arg MAIN_PACKAGE=./cmd/prep -t ghcr.io/tzimmesteam/data-prep:bench ../data-prep
+docker build -f ../tzummes_team_calculation_worker/Dockerfile -t "$NATIVE_WORKER_IMAGE" ..
+docker compose --profile tools pull generator
+docker compose up -d --wait
+python3 scripts/benchmark_report.py --deals 4096
+python3 scripts/benchmark_report.py
+```
+
+Сначала проверьте малый прогон. Повторите последнюю команду минимум три раза,
+сохраняя и превышения лимита. Для остановки используйте `docker compose stop`.
+Тома сохраняются. Чтобы вернуться к обычному стенду, остановите тестовый и
+в новом терминале запустите `make up` из `infrastructure`.
+
+Профиль `million` содержит короткие сделки SIMPLE с фиксированной ставкой
+и выплатами в конце срока. Нативный режим группирует до 2 048 сделок в батч
+при 1 024 строках в группе Parquet. Для коротких сделок выше выбран блок воркера в 1 024 строки. Проверяются база и шесть шоков.
+Результаты этого профиля нельзя переносить на смешанный портфель.
+
+Control Plane пишет время первой попытки отправки и принятия после фиксации
+транзакции. Python в контейнере curves читает summary через nginx small_ui
+с паузой 100 мс между запросами. Обе стороны используют CLOCK_MONOTONIC
+одного ядра Linux. Время заканчивается после получения тела ответа.
+Отрисовка React, генерация исходного CSV и подготовка до отправки исключены.
+
+В `timings/timing-*/` сохраняются параметры генератора, образы, события,
+ответ UI и итоговый `timing.json`. Поле `target_passed` учитывает размер
+портфеля. `retries` считает новые задачи для тех же батчей, `republishes`
+считает повторные публикации той же задачи. Длительность самого медленного
+батча включает повторы. `stats.jsonl` содержит выборки Docker по CPU, памяти
+и накопленному сетевому трафику с начала жизни контейнеров. Сбор начинается
+перед генерацией, поэтому эти счётчики нельзя считать точным трафиком расчёта.
+
+### Проверка с пятью экземплярами Control Plane
+
+Для второго профиля используйте Compose с поддержкой `!reset`. Сначала
+соберите образы и задайте переменные из предыдущего раздела. Затем выполните
+следующие команды в той же оболочке после окончания одиночного замера.
+
+```bash
+export COMPOSE_PROJECT_NAME=irrbb-parallel REPORT_UI_PORT=28182 BASELINE_PREP_PORT=18180
+export COMPOSE_FILE=devops/apps/compose.yaml:devops/apps/native.yaml:devops/apps/benchmark.yaml
+export ZIMMES_COMPOSE_FILE="$COMPOSE_FILE"
+docker compose up -d --wait --pull never
+python3 scripts/benchmark_report.py --deals 16384
+python3 scripts/benchmark_report.py
+```
+
+Внешний порт Control Plane отключён, чтение идёт через nginx. Пять экземпляров
+обрабатывают события общего потребителя JetStream. Для этого профиля выбран
+батч до 8 192 сделок, группы Parquet по 4 096 строк и блок воркера в 2 048
+строк. Один C++-воркер обрабатывает до четырёх заданий одновременно с лимитом
+памяти 1 ГиБ. Меняется сразу несколько параметров, поэтому разница во времени
+характеризует конфигурацию целиком.
+
+[Замеры на 1,5 млн сделок от 15 декабря 2026 года](benchmarks/irrbb-2026-12-15/README.md)
