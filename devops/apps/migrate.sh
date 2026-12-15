@@ -83,6 +83,7 @@ GRANT USAGE ON SCHEMA worker_results TO zimmes_control_plane, zimmes_worker, zim
 GRANT SELECT ON worker_results.completed_attempts TO zimmes_control_plane;
 GRANT SELECT, INSERT ON worker_results.completed_attempts, worker_results.cashflow, worker_results.pv TO zimmes_worker;
 GRANT SELECT ON worker_results.accepted_cashflow, worker_results.accepted_pv TO zimmes_reader;
+GRANT SELECT ON public.cp_runs, public.cp_tasks, public.cp_batches, public.cp_reports, public.cp_report_imports, public.cp_accepted_attempts, public.zimmes_schema_migrations, worker_results.completed_attempts, worker_results.cashflow, worker_results.pv TO zimmes_reader;
 COMMIT;
 SQL
 
