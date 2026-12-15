@@ -411,7 +411,10 @@ def run_flow(args):
     control = f"http://127.0.0.1:{os.getenv('BASELINE_CP_PORT', '18081')}"
     prep = f"http://127.0.0.1:{os.getenv('BASELINE_PREP_PORT', '18080')}"
     deadline = time.monotonic() + args.timeout
-    wait_for(lambda: request(f"{control}/readyz"), deadline, "Control Plane")
+    if args.via_ui:
+        control = "http://127.0.0.1:" + os.getenv("REPORT_UI_PORT", "28082")
+    else:
+        wait_for(lambda: request(f"{control}/readyz"), deadline, "Control Plane")
     wait_for(lambda: request(f"{prep}/health/ready"), deadline, "Data Prep")
 
     snapshot = f"{args.case}-{args.profile}-{uuid4().hex[:12]}"
@@ -509,6 +512,20 @@ def run_flow(args):
         destination.mkdir(parents=True)
         (destination / "run.json").write_text(json.dumps({"run": run, "summary": summary,
             "elapsed_seconds": elapsed, "batches": batches}, indent=2))
+        if args.via_ui:
+            from check_analytics import audit
+
+            def imported():
+                current = request(f"{control}/v1/runs/{run_id}/summary")
+                if current["revision"] != summary["revision"]:
+                    raise ValueError("report revision changed during ClickHouse import")
+                if current["import_status"] != "active":
+                    return None
+                return postgres(f"SELECT generation FROM cp_report_imports WHERE run_id='{run_id}' AND status='active'").strip() or None
+
+            generation = wait_for(imported, deadline, "ClickHouse import")
+            audit(generation, summary["summary"])
+            print("ClickHouse verified:", generation)
         print(run_id, "S3 report ready:", summary["summary"]["rows"], "rows")
         return
     results = read_large_results(run_id) if deals >= 100_000 else read_results(run_id)
@@ -581,10 +598,13 @@ if __name__ == "__main__":
     parser.add_argument("--profile", choices=DEAL_COUNTS, default="ordinary")
     parser.add_argument("--deals", type=int)
     parser.add_argument("--min-batches", type=int, default=3)
+    parser.add_argument("--via-ui", action="store_true", help="verify S3 and ClickHouse through the report UI")
     parser.add_argument("--reference", action="store_true", help="compare result hashes with the versioned portfolio")
     parser.add_argument("--timeout", type=float, default=180)
     parser.add_argument("--output", type=Path, default=Path("baseline-out"))
     args = parser.parse_args()
+    if args.via_ui and (args.case != "happy" or args.reference):
+        parser.error("--via-ui requires the happy path without SQL reference")
     if args.profile == "coverage" and args.case == "stale-source":
         parser.error("coverage needs a readable prepared snapshot")
     if args.reference:

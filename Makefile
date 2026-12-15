@@ -9,28 +9,29 @@ reference-diagnostic: reference-test
 reference-release: reference-test
 	@test -n "$(REFERENCE_DIR)" && test -n "$(ACTUAL_DIR)" || { echo "Set REFERENCE_DIR and ACTUAL_DIR"; exit 1; }
 	python3 scripts/compare_reference.py --release "$(REFERENCE_DIR)" --actual "$(ACTUAL_DIR)"
-COMPOSE := docker compose -f devops/apps/compose.yaml
-BASELINE_CP_PORT ?= 18081
-BASELINE_PREP_PORT ?= 18080
+COMPOSE := docker compose
 OUTPUT ?= baseline-out
-PULL_POLICY ?= always
-CP_URL := http://127.0.0.1:$(BASELINE_CP_PORT)
+REPORT_UI_PORT ?= 28082
+BASELINE_PREP_PORT ?= 18080
+UI_URL := http://127.0.0.1:$(REPORT_UI_PORT)
 PREP_URL := http://127.0.0.1:$(BASELINE_PREP_PORT)
 
-.PHONY: up down ps logs check pull config package
+.PHONY: up down ps logs health check pull config package images
 
 config:
 	$(COMPOSE) --profile tools config --quiet
 
-pull:
-	$(COMPOSE) --profile tools pull
+images: config
+	python3 scripts/stack_images.py
 
-up: config
+pull: images
+	$(COMPOSE) pull postgres nats localstack minio bucket-init clickhouse
+
+up: images
+	@python3 scripts/stack_password.py
 	$(COMPOSE) up --no-build --detach --wait --wait-timeout 180
-	@for url in $(CP_URL)/readyz $(PREP_URL)/health/ready; do \
-		curl -fsS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 60 "$$url" -o /dev/null || exit 1; \
-	done
-	@printf 'Control Plane  %s/readyz\nData Prep      %s/health/ready\n' "$(CP_URL)" "$(PREP_URL)"
+	@$(MAKE) --no-print-directory health
+	@printf 'small_ui  %s/\n' "$(UI_URL)"
 
 down:
 	$(COMPOSE) down
@@ -41,17 +42,19 @@ ps:
 logs:
 	$(COMPOSE) logs --follow --tail 100
 
-check: config
-ifneq ($(PULL_POLICY),never)
-	$(COMPOSE) --profile tools pull --policy $(PULL_POLICY) generator
-endif
-	PULL_POLICY=never python3 scripts/check_worker_flow.py --reference --output "$(OUTPUT)"
+health: config
+	@for url in $(UI_URL)/ $(PREP_URL)/health/ready; do \
+		curl -fsS --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 60 "$$url" -o /dev/null || exit 1; \
+	done
+	@$(COMPOSE) exec -T clickhouse sh -c 'clickhouse-client --user reporter --password "$$CLICKHOUSE_PASSWORD" -q "SELECT 1 FROM default.report_payments LIMIT 0"'
+
+check: health
+	ZIMMES_COMPOSE_FILE="$(CURDIR)/docker-compose.yml" PULL_POLICY=never python3 scripts/check_worker_flow.py --via-ui --output "$(OUTPUT)"
 
 package: config
 	mkdir -p dist
-	tar -czf dist/zimmes-infrastructure.tar.gz contracts Makefile README.md devops/apps/compose.yaml devops/apps/control-plane.yaml devops/apps/data-prep.yaml \
-		devops/apps/portfolio.yml devops/apps/init-sqs.sh devops/apps/migrate.sh migrations/*/*.sql \
-		scripts/check_worker_flow.py scripts/portfolio.py docs/baseline/*.json docs/baseline/v2.1/*.json docs/integration.md docs/verification-v2.1.md
+	tar -czf dist/zimmes-infrastructure.tar.gz contracts Makefile README.md docker-compose.yml devops/apps/*.yaml devops/apps/*.sh devops/apps/portfolio.yml devops/apps/market/curve.json devops/apps/market/rates.json migrations/*/*.sql \
+		scripts/*.py docs/baseline/*.json docs/baseline/v2.1/*.json docs/integration.md docs/verification-v2.1.md
 
 .PHONY: contracts contracts-lint contracts-check
 contracts:

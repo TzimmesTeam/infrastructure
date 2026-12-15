@@ -1,0 +1,46 @@
+# The default deployment uses versioned local images, independent of GHCR latest.
+services:
+  report-ui:
+    profiles: !reset []
+    image: zimmes/small_ui:c6906d1
+    pull_policy: never
+    volumes: !reset []
+    depends_on:
+      control-plane:
+        condition: service_healthy
+  clickhouse:
+    profiles: !reset []
+  curves:
+    image: zimmes/control-plane-curves:6a0efa1
+    pull_policy: never
+  control-plane:
+    image: zimmes/control-plane:6a0efa1
+    pull_policy: never
+    environment:
+      REPORT_CH_URL: http://clickhouse:8123
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  data-prep:
+    image: zimmes/data-prep:fa4e0dc
+    pull_policy: never
+    environment:
+      PREP_MAI_SOURCE_CD: ${PREP_MAI_SOURCE_CD:-PORT_RISKS}
+  event-bridge:
+    image: zimmes/data-prep-event-bridge:e8e5d8a
+    pull_policy: never
+  generator:
+    image: zimmes/deals-generator:f500b39
+    pull_policy: never
+  cashflow:
+    pull_policy: never
+    deploy:
+      replicas: ${NT_WORKERS:-4}
+    environment:
+      WORKER_THREADS: "${NT_THREADS:-2}"
+      WORKER_MAX_ACTIVE: "${NT_ACTIVE:-1}"
