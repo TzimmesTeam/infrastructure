@@ -19,7 +19,7 @@ SOURCES = {
                      ["-f", "deploy/event-bridge/Dockerfile"]),
     "generator": ("deals-generator", "f500b39062bdb030d86c0a5c9b4ac7b1993a801b", ".", []),
     "report-ui": ("small_ui", "d022a18a9902ff75b35f86e2b6a99a8534e3f99fa201b83aa463f1a89841b0be", ".", []),
-    "cashflow": (WORKER, "c80f781686890e181d963f92b89bfe3a2e6f58bd", "..",
+    "cashflow": (WORKER, "71c4438e2abe7097831387ec413c8591fd84e22b", "..",
                  ["-f", WORKER + "/Dockerfile"]),
 }
 
