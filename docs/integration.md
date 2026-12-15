@@ -257,3 +257,89 @@ python3 scripts/benchmark_report.py
 характеризует конфигурацию целиком.
 
 [Замеры на 1,5 млн сделок от 15 декабря 2026 года](benchmarks/irrbb-2026-12-15/README.md)
+
+## Матрица НТ и асинхронный импорт
+
+[Протокол измерений x86_64](benchmarks/nt-x86-2026-12-15/README.md).
+Используйте отдельный Compose-проект с подготовленными образами, как в разделе
+нагрузочного теста выше. Нужен собранный dist из small_ui. В том же терминале
+задайте следующие переменные. Пароль должен совпадать у всех экземпляров
+Control Plane и ClickHouse, в браузер он не передаётся.
+
+```bash
+export COMPOSE_PROJECT_NAME=irrbb-nt COMPOSE_PROFILES=reports,analytics
+export COMPOSE_FILE=devops/apps/compose.yaml:devops/apps/native.yaml:devops/apps/benchmark.yaml
+export ZIMMES_COMPOSE_FILE="$COMPOSE_FILE"
+export REPORT_CH_URL=http://clickhouse:8123
+export REPORT_CH_PASSWORD="$(openssl rand -hex 24)"
+export NT_WORKERS=4 NT_THREADS=2 NT_PLANES=5 NT_GROUP=4096 NT_BATCH=8192 NT_ROWS=2048 NT_ACTIVE=1
+docker compose up -d --wait --pull never
+python3 scripts/load_matrix.py repeat --workers 4 --group 4096 --output timings/final
+for run in timings/final/repeat-*/timing-*; do python3 scripts/check_analytics.py "$run" || break; done
+python3 scripts/accept_reports.py --reference docs/benchmarks/irrbb-2026-12-15/parallel timings/final/repeat-*/timing-*
+python3 scripts/export_report.py timings/final/repeat-1/timing-*
+```
+
+Команда repeat выполняет три последовательных запуска. Время заканчивается
+после ответа summary через nginx. Статус target_passed относится к скорости
+и проверке OOM, итоговую приёмку определяет accept_reports.py после сверки
+ClickHouse. Для измерения без аналитики задайте пустой REPORT_CH_URL и
+отдельный проект. При включении импорта будут обработаны также старые отчёты
+в той же базе. Доступ ClickHouse к бакету и ключам S3 не нужен. Импортёр
+читает зафиксированные версии Parquet, записывает строки в отдельное поколение
+и сверяет SHA-256, порядок строк и финансовые итоги перед активацией в PostgreSQL.
+Старые и незавершённые поколения физически остаются в таблице. Для запросов
+используйте только generation текущей активной ревизии из cp_report_imports.
+После трёх ошибок повтор планируется через 10 минут. Если поколение потеряно,
+запрос деталей или экспорта переключается на S3 и ставит отчёт в очередь.
+При полном удалении таблицы сначала восстановите DDL из migrations/clickhouse.
+При обрыве уже начатого ответа клиенту нужно повторить запрос.
+
+Для исследования масштабирования и настройки параметров выполните следующие
+команды на работающем изолированном стенде. Параметр --deals по умолчанию
+равен 1500000. Сохраняйте место для каждого нового снимка и версий объектов.
+Для коротких SIMPLE доступен --compact-storage с резервом 10 ГиБ и бюджетом
+2 КиБ на сделку по измеренным объёмам. Проверка касается файловой системы
+текущего каталога. Контролируйте отдельно Docker, S3 и временные файлы XLSX.
+Прогноз для длинных и смешанных портфелей консервативный, зависит от графика.
+
+```bash
+python3 scripts/load_matrix.py scale --group 4096 --deals 65536 --output timings/scale
+python3 scripts/load_matrix.py tune --workers 4 --deals 16384 --output timings/tune
+for profile in ordinary annuity floating prepayment heavy dense; do
+  python3 scripts/benchmark_report.py --profile "$profile" --deals 256 --output "timings/$profile"
+done
+```
+
+В scale каждый воркер выполняет одно задание. В tune размер группы по умолчанию
+2048, чтобы все размеры батча вмещали хотя бы одну группу. Число одновременных
+заданий ограничено числом потоков. После изменения числа реплик nginx
+перезапускается для обновления адресов. Результаты несовместимых профилей
+сравнивайте по числу строк и времени, а не только по количеству договоров.
+
+### Сбои на одноразовом стенде
+
+check_analytics.py с --faults останавливает ClickHouse, сверяет чтение из S3,
+запускает сервер и меняет ссылку тестового отчёта на отсутствующее поколение.
+Затем проверяет переимпорт. Используйте отдельную тестовую базу.
+
+```bash
+export COMPOSE_PROJECT_NAME=irrbb-fault-test COMPOSE_PROFILES=reports REPORT_CH_URL=''
+export REPORT_UI_PORT=28382 BASELINE_PREP_PORT=18380
+export NT_BATCH=2048 NT_GROUP=1024 WORKER_ACK_WAIT_MS=5000 WORKER_TEST_DROP_ACK=true
+export BASELINE_MAX_ATTEMPTS=3 BASELINE_LEASE_TTL=20s
+docker compose up -d --wait --pull never
+for fault in worker redelivery nats minio control-plane reporter; do
+  python3 scripts/fault_report.py "$fault" --reference timings/scale/NT-03/timing-* --output timings/faults
+done
+export COMPOSE_FILE="$COMPOSE_FILE:devops/apps/interrupt-upload.yaml" WORKER_TEST_DROP_ACK=false
+export ZIMMES_COMPOSE_FILE="$COMPOSE_FILE"
+docker compose up -d --wait --no-deps --pull never --force-recreate upload-probe cashflow
+python3 scripts/benchmark_report.py --deals 65536 --output timings/faults/upload
+docker compose logs upload-probe
+docker compose stop
+```
+
+Прокси обрывает первый PUT файла CF на середине тела. Сопоставьте строки
+и итоги с NT-03. Reporter работает внутри Control Plane. Тест инициирует
+перезапуск при состоянии reporting, точный момент остановки зависит от Docker.

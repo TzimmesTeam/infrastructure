@@ -1,0 +1,799 @@
+{
+  "zimfault/control-plane": {
+    "deals": 65536,
+    "deals_per_second": 6759.919075029958,
+    "equal_totals": true,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "b08ef26b-f129-5fcb-8127-59f00c8b6b0a",
+    "seconds": 9.694790614,
+    "tasks_by_worker": {
+      "cashflow-1": 16,
+      "cashflow-2": 16,
+      "cashflow-3": 18,
+      "cashflow-4": 16
+    }
+  },
+  "zimfault/minio": {
+    "deals": 65536,
+    "deals_per_second": 3893.7852515220916,
+    "equal_totals": true,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "e1d4af99-f443-5c50-a8eb-fb66c8b60f82",
+    "seconds": 16.830923065,
+    "tasks_by_worker": {
+      "cashflow-1": 11,
+      "cashflow-2": 10,
+      "cashflow-3": 10,
+      "cashflow-4": 10
+    }
+  },
+  "zimfault/nats": {
+    "deals": 65536,
+    "deals_per_second": 4680.05945781024,
+    "equal_totals": true,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "4a304d91-a833-531f-8bda-ba48c826ae00",
+    "seconds": 14.003240897,
+    "tasks_by_worker": {
+      "cashflow-1": 17,
+      "cashflow-2": 15,
+      "cashflow-3": 16,
+      "cashflow-4": 17
+    }
+  },
+  "zimfault/redelivery": {
+    "deals": 65536,
+    "deals_per_second": 7357.942325776395,
+    "equal_totals": true,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "094f86f1-c949-527c-9475-708ac1433a6a",
+    "seconds": 8.906837958,
+    "tasks_by_worker": {
+      "cashflow-1": 16,
+      "cashflow-2": 17,
+      "cashflow-3": 16,
+      "cashflow-4": 17
+    }
+  },
+  "zimfault/reporter": {
+    "deals": 65536,
+    "deals_per_second": 10961.107137865876,
+    "equal_totals": true,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "fcad65a4-a2db-5fc5-bb6d-384636415238",
+    "seconds": 5.978958072,
+    "tasks_by_worker": {
+      "cashflow-1": 16,
+      "cashflow-2": 17,
+      "cashflow-3": 16,
+      "cashflow-4": 17
+    }
+  },
+  "zimfault/upload": {
+    "deals": 65536,
+    "deals_per_second": 11392.556857209394,
+    "equal_totals": true,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "994a7318-c066-56e3-b497-434c46be854c",
+    "seconds": 5.752527797,
+    "tasks_by_worker": {
+      "cashflow-1": 8,
+      "cashflow-2": 9,
+      "cashflow-3": 8,
+      "cashflow-4": 8
+    }
+  },
+  "zimfault/worker": {
+    "deals": 65536,
+    "deals_per_second": 6381.505559937888,
+    "equal_totals": true,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "c36c0820-aeab-571f-9768-a29007e30508",
+    "seconds": 10.269676863,
+    "tasks_by_worker": {
+      "cashflow-2": 19,
+      "cashflow-3": 20,
+      "cashflow-4": 20
+    }
+  },
+  "zimmixed/annuity": {
+    "deals": 256,
+    "deals_per_second": 106.82232379498916,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 138299,
+    "run": "6d2c74ef-3b58-5795-94a7-b86451c694ac",
+    "seconds": 2.396502818,
+    "tasks_by_worker": {
+      "cashflow-4": 1
+    }
+  },
+  "zimmixed/dense": {
+    "deals": 256,
+    "deals_per_second": 9.834899697047032,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 2927141,
+    "run": "570a479d-15a0-5eba-b0ed-db89786f5031",
+    "seconds": 26.029751994,
+    "tasks_by_worker": {
+      "cashflow-1": 1
+    }
+  },
+  "zimmixed/floating": {
+    "deals": 256,
+    "deals_per_second": 98.37985140061627,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 149660,
+    "run": "f06515e1-971e-564c-8952-429f8fa320d3",
+    "seconds": 2.60215884,
+    "tasks_by_worker": {
+      "cashflow-4": 1
+    }
+  },
+  "zimmixed/heavy": {
+    "deals": 256,
+    "deals_per_second": 13.441031568023256,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 1155938,
+    "run": "bb452424-0c2c-575f-8552-720e098eb6fe",
+    "seconds": 19.046157187,
+    "tasks_by_worker": {
+      "cashflow-3": 1
+    }
+  },
+  "zimmixed/ordinary": {
+    "deals": 256,
+    "deals_per_second": 101.20720287630397,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 125153,
+    "run": "02e43741-1b8f-5bbd-9c7d-d488c842e9b8",
+    "seconds": 2.529464235,
+    "tasks_by_worker": {
+      "cashflow-2": 1
+    }
+  },
+  "zimmixed/prepayment": {
+    "deals": 256,
+    "deals_per_second": 89.72146756508684,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 146622,
+    "run": "fc257b20-b012-5796-a95b-a616c0c0a4ee",
+    "seconds": 2.853274773,
+    "tasks_by_worker": {
+      "cashflow-3": 1
+    }
+  },
+  "zimnew/NT-01": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 4096,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 8,
+      "NT_WORKERS": 1
+    },
+    "deals": 65536,
+    "deals_per_second": 12953.558244630038,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "361d9da6-4628-5b1c-bb3e-b91c05f7f64a",
+    "seconds": 5.059304846,
+    "tasks_by_worker": {
+      "cashflow-1": 9
+    }
+  },
+  "zimnew/NT-02": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 4096,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 4,
+      "NT_WORKERS": 2
+    },
+    "deals": 65536,
+    "deals_per_second": 18535.306911888747,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "0908825d-2b63-5359-ae6e-daac22326a1a",
+    "seconds": 3.535738594,
+    "tasks_by_worker": {
+      "cashflow-1": 4,
+      "cashflow-2": 5
+    }
+  },
+  "zimnew/NT-03": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 4096,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 65536,
+    "deals_per_second": 21288.948882531684,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "2ba6474b-d4d4-5cbe-a54f-fd22a5d47e71",
+    "seconds": 3.078404686,
+    "tasks_by_worker": {
+      "cashflow-1": 2,
+      "cashflow-2": 2,
+      "cashflow-3": 3,
+      "cashflow-4": 2
+    }
+  },
+  "zimnew/NT-04": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 4096,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 1,
+      "NT_WORKERS": 8
+    },
+    "deals": 65536,
+    "deals_per_second": 13505.346417885117,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "82661d9e-88fc-573e-b124-ed8ffea5ad2f",
+    "seconds": 4.85259674,
+    "tasks_by_worker": {
+      "cashflow-1": 1,
+      "cashflow-2": 1,
+      "cashflow-3": 1,
+      "cashflow-4": 1,
+      "cashflow-5": 1,
+      "cashflow-6": 1,
+      "cashflow-7": 2,
+      "cashflow-8": 1
+    }
+  },
+  "zimresume/NT-03": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 4096,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 65536,
+    "deals_per_second": 6370.696611608419,
+    "oom_killed": null,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "b1697355-a5ec-5fa1-b714-90a2db6dba5d",
+    "seconds": 10.287101081,
+    "tasks_by_worker": null
+  },
+  "zimresume/NT-04": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 4096,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 1,
+      "NT_WORKERS": 8
+    },
+    "deals": 65536,
+    "deals_per_second": 6272.191173348871,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "87d38185-424f-5f42-8caf-fd6ec88c283e",
+    "seconds": 10.448661112,
+    "tasks_by_worker": {
+      "cashflow-1": 1,
+      "cashflow-2": 2,
+      "cashflow-3": 1,
+      "cashflow-4": 1,
+      "cashflow-5": 1,
+      "cashflow-6": 1,
+      "cashflow-7": 1,
+      "cashflow-8": 1
+    }
+  },
+  "zimscale/NT-01": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 4096,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 8,
+      "NT_WORKERS": 1
+    },
+    "deals": 65536,
+    "deals_per_second": 3166.0288428870144,
+    "oom_killed": null,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "0f7cd2c6-22df-525c-8d0c-4b41305232cd",
+    "seconds": 20.69974825,
+    "tasks_by_worker": null
+  },
+  "zimscale/NT-02": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 4096,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 4,
+      "NT_WORKERS": 2
+    },
+    "deals": 65536,
+    "deals_per_second": 5222.465628775292,
+    "oom_killed": null,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "ab987be5-0f12-5cd3-9b97-5da7033b0569",
+    "seconds": 12.548861909,
+    "tasks_by_worker": null
+  },
+  "zimscale/NT-03": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 4096,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 65536,
+    "deals_per_second": 3827.1749480812146,
+    "oom_killed": null,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 917504,
+    "run": "9ab61ff7-37b5-50ac-a7a1-44746d9aaa89",
+    "seconds": 17.123857908,
+    "tasks_by_worker": null
+  },
+  "zimtune/NT_ACTIVE-1": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 8195.160488227766,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "815a68ef-19e5-5c68-a091-fda978ae8a43",
+    "seconds": 1.999228694,
+    "tasks_by_worker": {
+      "cashflow-1": 1,
+      "cashflow-3": 1
+    }
+  },
+  "zimtune/NT_ACTIVE-2": {
+    "config": {
+      "NT_ACTIVE": 2,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 9773.255194392379,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "c7a62e50-ad1f-5092-a7ea-ca94ab112495",
+    "seconds": 1.676411766,
+    "tasks_by_worker": {
+      "cashflow-1": 2
+    }
+  },
+  "zimtune/NT_BATCH-16384": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 16384,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 4665.746356741037,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "0b2f2cad-202a-56d1-b2b2-7c248f2d54b5",
+    "seconds": 3.511549653,
+    "tasks_by_worker": {
+      "cashflow-1": 1
+    }
+  },
+  "zimtune/NT_BATCH-2048": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 2048,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 6358.002282976851,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "ac658171-26c7-52c2-9b4c-bdb4ac467bae",
+    "seconds": 2.576910053,
+    "tasks_by_worker": {
+      "cashflow-1": 2,
+      "cashflow-2": 2,
+      "cashflow-3": 2,
+      "cashflow-4": 2
+    }
+  },
+  "zimtune/NT_BATCH-4096": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 4096,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 5148.585403094938,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "6bda76fc-6474-5c7e-8855-5d3ac6a7c6e7",
+    "seconds": 3.182233316,
+    "tasks_by_worker": {
+      "cashflow-1": 1,
+      "cashflow-2": 1,
+      "cashflow-3": 1,
+      "cashflow-4": 1
+    }
+  },
+  "zimtune/NT_BATCH-8192": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 672.3992648209696,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "5f945426-4505-5f6b-b51a-657c9e80f7c9",
+    "seconds": 24.366475184,
+    "tasks_by_worker": {
+      "cashflow-3": 1,
+      "cashflow-4": 1
+    }
+  },
+  "zimtune/NT_GROUP-1024": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 1024,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 9993.61964356222,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "2510762c-2125-5220-86dc-c9aa76001e65",
+    "seconds": 1.639446025,
+    "tasks_by_worker": {
+      "cashflow-1": 1,
+      "cashflow-2": 1
+    }
+  },
+  "zimtune/NT_GROUP-2048": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 9188.529214432589,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "6c1f2003-f9e1-5a2a-af7e-d302826cd131",
+    "seconds": 1.783092769,
+    "tasks_by_worker": {
+      "cashflow-1": 1,
+      "cashflow-2": 1
+    }
+  },
+  "zimtune/NT_GROUP-4096": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 4096,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 10766.683393534693,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "a5f90326-e588-58cb-a3f0-6ba4e438ce1e",
+    "seconds": 1.521731382,
+    "tasks_by_worker": {
+      "cashflow-3": 1,
+      "cashflow-4": 1
+    }
+  },
+  "zimtune/NT_PLANES-1": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 1,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 5364.729225365952,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "da7e1f2b-4a4a-54ed-8606-e478ca6a169b",
+    "seconds": 3.054021799,
+    "tasks_by_worker": {
+      "cashflow-1": 1,
+      "cashflow-3": 1
+    }
+  },
+  "zimtune/NT_PLANES-2": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 2,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 5383.187194663029,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "cf170e91-01b8-5eb8-acde-694e5d39662a",
+    "seconds": 3.043550114,
+    "tasks_by_worker": {
+      "cashflow-2": 1,
+      "cashflow-4": 1
+    }
+  },
+  "zimtune/NT_PLANES-3": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 3,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 8121.054121985011,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "48235f31-2ed5-5ef3-87cb-dfe20a2a4838",
+    "seconds": 2.017472086,
+    "tasks_by_worker": {
+      "cashflow-2": 1,
+      "cashflow-4": 1
+    }
+  },
+  "zimtune/NT_PLANES-5": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 8075.981591212043,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "d809b996-8959-5d17-9495-7c0bcbf6e80c",
+    "seconds": 2.028731717,
+    "tasks_by_worker": {
+      "cashflow-1": 1,
+      "cashflow-3": 1
+    }
+  },
+  "zimtune/NT_ROWS-1024": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 1024,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 8890.791625379823,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "a0a59f0b-08b4-539a-88d9-c72dc2cdcf6d",
+    "seconds": 1.842805533,
+    "tasks_by_worker": {
+      "cashflow-3": 1,
+      "cashflow-4": 1
+    }
+  },
+  "zimtune/NT_ROWS-2048": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 2048,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 9198.321693222342,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "c9f39ecb-43d5-5eea-b9c6-abe4f35a6da4",
+    "seconds": 1.781194499,
+    "tasks_by_worker": {
+      "cashflow-1": 1,
+      "cashflow-3": 1
+    }
+  },
+  "zimtune/NT_ROWS-4096": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 4096,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 10232.197150282507,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "75ba21d0-74cf-5b60-a852-d613f3c5de94",
+    "seconds": 1.601220125,
+    "tasks_by_worker": {
+      "cashflow-2": 1,
+      "cashflow-3": 1
+    }
+  },
+  "zimtune/NT_ROWS-512": {
+    "config": {
+      "NT_ACTIVE": 1,
+      "NT_BATCH": 8192,
+      "NT_GROUP": 2048,
+      "NT_PLANES": 5,
+      "NT_ROWS": 512,
+      "NT_THREADS": 2,
+      "NT_WORKERS": 4
+    },
+    "deals": 16384,
+    "deals_per_second": 7743.09136661797,
+    "oom_killed": 0,
+    "republishes": 0,
+    "retries": 0,
+    "rows": 229376,
+    "run": "34902f7a-c74d-5abc-8b86-73c4f43eef59",
+    "seconds": 2.115950752,
+    "tasks_by_worker": {
+      "cashflow-2": 1,
+      "cashflow-4": 1
+    }
+  }
+}

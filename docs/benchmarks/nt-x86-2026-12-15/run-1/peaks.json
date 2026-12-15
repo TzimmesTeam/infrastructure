@@ -1,0 +1,74 @@
+{
+  "report-ui-1": {
+    "cpu_percent": 0.77,
+    "memory_mib": 13.21
+  },
+  "cashflow-4": {
+    "cpu_percent": 56.21,
+    "memory_mib": 75.66
+  },
+  "cashflow-3": {
+    "cpu_percent": 53.63,
+    "memory_mib": 92.12
+  },
+  "cashflow-1": {
+    "cpu_percent": 64.19,
+    "memory_mib": 90.33
+  },
+  "cashflow-2": {
+    "cpu_percent": 54.9,
+    "memory_mib": 90.86
+  },
+  "data-prep-1": {
+    "cpu_percent": 363.71,
+    "memory_mib": 645.2
+  },
+  "control-plane-1": {
+    "cpu_percent": 107.59,
+    "memory_mib": 106.8
+  },
+  "control-plane-5": {
+    "cpu_percent": 105.19,
+    "memory_mib": 106.0
+  },
+  "control-plane-4": {
+    "cpu_percent": 110.09,
+    "memory_mib": 103.8
+  },
+  "control-plane-3": {
+    "cpu_percent": 105.1,
+    "memory_mib": 103.8
+  },
+  "control-plane-2": {
+    "cpu_percent": 104.37,
+    "memory_mib": 106.2
+  },
+  "minio-1": {
+    "cpu_percent": 143.17,
+    "memory_mib": 391.6
+  },
+  "event-bridge-1": {
+    "cpu_percent": 4.93,
+    "memory_mib": 8.35
+  },
+  "postgres-1": {
+    "cpu_percent": 46.11,
+    "memory_mib": 77.24
+  },
+  "localstack-1": {
+    "cpu_percent": 77.61,
+    "memory_mib": 438.4
+  },
+  "nats-1": {
+    "cpu_percent": 11.01,
+    "memory_mib": 12.48
+  },
+  "clickhouse-1": {
+    "cpu_percent": 47.15,
+    "memory_mib": 285.3
+  },
+  "curves-1": {
+    "cpu_percent": 18.34,
+    "memory_mib": 44.29
+  }
+}

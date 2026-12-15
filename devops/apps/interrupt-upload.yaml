@@ -1,0 +1,10 @@
+# Disposable test stack only. Cut exactly one worker PUT in the middle.
+services:
+  upload-probe:
+    image: ${ZIMMES_REGISTRY:-ghcr.io/tzimmesteam}/control-plane-curves:${CURVES_TAG:-latest}
+    command: ["python", "-u", "/probe.py"]
+    volumes:
+      - ../../scripts/interrupt_upload.py:/probe.py:ro
+  cashflow:
+    environment:
+      S3_ENDPOINT: http://upload-probe:9000
