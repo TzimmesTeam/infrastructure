@@ -2,13 +2,56 @@
 
 [Нагрузочный тест S3 и small_ui на 1,5 млн сделок](docs/integration.md#нагрузочный-тест-s3-и-small_ui)
 
-Для запуска достаточно этой папки с Makefile. Нужны Docker с Compose v2 с поддержкой `--wait`, Make и curl от 7.71. Сборка приложений происходит в CI. Основная платформа стенда — Linux amd64.
+## Nomad на сервере
 
-## Запуск
+Выполняйте команды из корня infrastructure на подготовленном узле Linux amd64.
 
 ```bash
 make up
 make ps
+make down
+```
+
+`make up` проверяет задания и скачивает пять образов из GHCR по SHA коммитов в
+[devops/nomad/job.py](devops/nomad/job.py). Это Control Plane, Data Prep, Event Bridge,
+Cashflow с PV и Dashboard. Сторонние сервисы используют образы из Compose.
+Локальных сборок нет. Для отдельной загрузки проектных образов выполните `make pull`.
+
+Порядок запуска — хранилища и очереди, миграции и бакеты, расчётные сервисы,
+Dashboard с внутренним шлюзом и внешний HTTPS. После выполнения обеих задач
+`ft-init` статус `dead` с двумя завершёнными задачами ожидаем.
+Локальная проверка доступна через `curl -fsS http://127.0.0.1:61945/dashboard/runs`.
+
+На новом выделенном сервере нужны Docker с Compose v2, Bash, Make, Python 3,
+OpenSSL, curl и права на Docker. Выполните `make nomad-install` один раз
+с доступом к sudo. Установщик настраивает односерверный агент с ACL, сеть
+`ft-private` и хранит токен в `~/FinTech/tools/nomad.token`. По умолчанию
+нужно около 24 000 МГц и 43 ГиБ доступной памяти. Число реплик задают
+`PLANES` и `WORKERS`, дату оценки задаёт `REPORT_DATE`.
+
+Перед первым запуском поместите ключ API кривых в `~/FinTech/tools/curve.key`
+с правами 600. Сохраните созданный при первом запуске `ch.key` для повторного
+использования с той же базой. Скопируйте `devops/nomad/edge.conf.example` в
+`devops/nomad/edge.conf` и замените примеры адресов на локальный адрес узла,
+публичный адрес API и разрешённый исходящий IP Metabase. Разместите действующий
+сертификат и ключ в `/etc/fintech-edge/{fullchain.pem,privkey.pem}`.
+Настройте продление сертификата на узле отдельно.
+
+Перед остановкой дождитесь завершения расчётов и опустошения очереди SQS
+в LocalStack. Она временная. `make down` останавливает только задания
+`ft-edge`, `ft-web`, `ft-app`, `ft-init`, `ft-store`. Агент Nomad продолжает
+работать. Данные PostgreSQL, ClickHouse, JetStream и MinIO остаются
+в `/var/lib/fintech-data`.
+
+## Локальный стенд Docker Compose
+
+Для запуска достаточно этой папки с Makefile. Нужны Docker с Compose v2 с поддержкой `--wait`, Make и curl от 7.71. Сборка приложений происходит в CI. Основная платформа стенда — Linux amd64.
+
+### Запуск Compose
+
+```bash
+make compose-up
+make compose-ps
 ```
 
 Команда скачивает пять проектных образов, поднимает PostgreSQL, JetStream, LocalStack и MinIO, применяет SQL и ждёт готовности [Control Plane](http://127.0.0.1:18081/readyz) и [Data Prep](http://127.0.0.1:18080/health/ready). Состояние Exited (0) у migrate и bucket-init означает успешное завершение инициализации.
@@ -19,12 +62,12 @@ make ps
 |---|---|
 | `make check` | Скачивает генератор и проверяет 256 сделок по хешам Cashflow и PV. Требуется Python 3.10+ |
 | `make logs` | Показывает логи до Ctrl+C |
-| `make down` | Останавливает стенд и сохраняет тома |
-| `make pull` | Скачивает все образы, включая генератор |
+| `make compose-down` | Останавливает стенд и сохраняет тома |
+| `make compose-pull` | Скачивает все образы, включая генератор |
 | `make config` | Проверяет Compose без запуска |
 | `make package` | Создаёт архив для передачи стенда без кода сервисов, локальных секретов и результатов прогонов |
 
-## Версии образов
+### Версии образов Compose
 
 По умолчанию используется `ghcr.io/tzimmesteam` и тег `latest`. Каждый стабильный выпуск `vX.Y.Z` обновляет также `latest`. Предварительные выпуски доступны по тегу версии. У приложений независимые версии. Для воспроизводимого запуска задайте теги согласованного набора в окружении. Для зеркала переопределите `ZIMMES_REGISTRY`, включая пространство имён без завершающего слеша.
 
@@ -37,7 +80,7 @@ make ps
 | tzummes_team_calculation_worker | tzummes_team_calculation_worker, включая библиотеку PV | CASHFLOW_TAG |
 | deals-generator | deals-generator | GENERATOR_TAG |
 
-После скачивания можно использовать `make up PULL_POLICY=never` и `make check PULL_POLICY=never` с теми же тегами. Для сторонних компонентов используются стандартные публичные образы. Для изменения портов экспортируйте `BASELINE_CP_PORT` и `BASELINE_PREP_PORT` перед запуском и проверкой.
+После скачивания можно использовать `make compose-up PULL_POLICY=never` и `make check PULL_POLICY=never` с теми же тегами. Для сторонних компонентов используются стандартные публичные образы. Для изменения портов экспортируйте `BASELINE_CP_PORT` и `BASELINE_PREP_PORT` перед запуском и проверкой.
 
 ## Миграции и конфигурация
 
@@ -54,7 +97,7 @@ Data Prep вызывает `zimmes.snapshots.v1.SnapshotService/NotifyPrepared`
 ### Контракты сервисов
 
 Каталог [contracts](contracts) содержит исходные схемы. Для запуска через
-`make up` генераторы и соседние репозитории не нужны.
+`make compose-up` генераторы и соседние репозитории не нужны.
 
 | Канал | Формат и схема | Отправитель → получатель |
 |---|---|---|

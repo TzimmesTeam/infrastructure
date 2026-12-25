@@ -1,0 +1,14 @@
+[Unit]
+Description=FinTech private Nomad agent
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+ExecStart=/usr/local/bin/fintech-nomad agent -config=/etc/fintech-nomad.hcl
+Delegate=yes
+KillMode=process
+Restart=on-failure
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

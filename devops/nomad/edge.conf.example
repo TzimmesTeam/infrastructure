@@ -1,0 +1,23 @@
+server {
+    listen 192.0.2.10:61945 ssl;
+    server_name 192.0.2.20;
+    ssl_certificate /etc/fintech-edge/fullchain.pem;
+    ssl_certificate_key /etc/fintech-edge/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    server_tokens off;
+    access_log off;
+
+    allow 192.0.2.10;
+    allow 198.51.100.10;
+    deny all;
+
+    location / {
+        client_max_body_size 26m;
+        proxy_read_timeout 1800s;
+        proxy_buffering off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_pass http://127.0.0.1:61945;
+    }
+}

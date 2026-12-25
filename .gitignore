@@ -38,3 +38,5 @@ go.work.sum
 # .idea/
 # .vscode/
 /timings/
+
+/devops/nomad/edge.conf
