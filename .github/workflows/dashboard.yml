@@ -1,0 +1,32 @@
+name: Dashboard
+on:
+  push:
+    branches: [fix/cashflow, main]
+    paths:
+      - .github/workflows/dashboard.yml
+      - devops/nomad/dashboard/**
+      - devops/apps/portfolio.yml
+      - scripts/portfolio.py
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: devops/nomad/dashboard/Dockerfile
+          tags: ghcr.io/tzimmesteam/dashboard:${{ github.sha }}
+          push: true
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

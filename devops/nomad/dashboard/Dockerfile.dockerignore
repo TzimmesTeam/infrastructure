@@ -1,5 +1,7 @@
 **
 !scripts/portfolio.py
 !devops/apps/portfolio.yml
-!devops/nomad/dashboard/server.py
-!devops/nomad/dashboard/uploads.py
+!devops/nomad/dashboard/*.go
+!devops/nomad/dashboard/go.mod
+!devops/nomad/dashboard/go.sum
+!devops/nomad/dashboard/profiles.py
