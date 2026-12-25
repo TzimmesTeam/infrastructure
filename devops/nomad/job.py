@@ -12,11 +12,11 @@ NETWORK = "ft-private"
 REGISTRY = "ghcr.io/tzimmesteam/"
 PREP = "8f4e1cf92292e6c9ce827582284aaa5bae921cae"
 IMAGES = {
-    "control-plane": REGISTRY + "control-plane:843319b043e125b24f086ea962f1bcad3691a2d5",
+    "control-plane": REGISTRY + "control-plane:addf8920acddc59593a26602bf9e4484dab566c7",
     "data-prep": REGISTRY + "data-prep:" + PREP,
     "event-bridge": REGISTRY + "data-prep-event-bridge:" + PREP,
     "cashflow": REGISTRY + "tzummes_team_calculation_worker:c941388df7bd315ef64d953ccb2bd55302d07845",
-    "dashboard": REGISTRY + "dashboard:7d93b5d48f97dc082e7d8c429968588217d66336",
+    "dashboard": REGISTRY + "dashboard:c967a3d98be9449245a7c48dcc73e84a520e4aa3",
 }
 JOBS = {
     "store": {"postgres": 1536, "clickhouse": 4096, "nats": 1024,
