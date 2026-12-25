@@ -1,0 +1,5 @@
+**
+!scripts/portfolio.py
+!devops/apps/portfolio.yml
+!devops/nomad/dashboard/server.py
+!devops/nomad/dashboard/uploads.py
