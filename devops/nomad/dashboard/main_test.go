@@ -14,12 +14,16 @@ import (
 func TestNormalize(t *testing.T) {
 	const header = "report_dttm,deal_id,discriminator,current_principal_amt,maturity_dttm,rate_type_cd,interest_rate,day_convention_cd\n"
 	const row = "24.12.2026,42,SIMPLE,100,2027,1,1,1\n"
-	data, n, err := normalize([]byte("\ufeff"+header+row), "2026-12-24")
+	data, n, err := normalize([]byte("\ufeff" + header + row))
 	if err != nil || n != 1 || !bytes.Contains(data, []byte("24.12.2026;42;")) {
 		t.Fatal(n, err)
 	}
-	for _, bad := range []string{header, header + row + row, header + strings.Replace(row, "42", "9223372036854775808", 1), header + strings.Replace(row, "2026", "2025", 1), header + "a,b", header + row + "\x00"} {
-		if _, _, e := normalize([]byte(bad), "2026-12-24"); e == nil {
+	old, count, err := normalize([]byte(header + "2022-08-31,1,SIMPLE,100,2027,1,1,1\n31/08/2022,2,SIMPLE,100,2027,1,1,1\n"))
+	if err != nil || count != 2 || !bytes.Contains(old, []byte("2022-08-31;1;")) {
+		t.Fatal(count, err, string(old))
+	}
+	for _, bad := range []string{header, header + row + row, header + strings.Replace(row, "42", "9223372036854775808", 1), header + strings.Replace(row, "24.12", "31.02", 1), header + row + "2025-12-24,43,SIMPLE,100,2027,1,1,1\n", header + "a,b", header + row + "\x00"} {
+		if _, _, e := normalize([]byte(bad)); e == nil {
 			t.Errorf("accepted %q", bad)
 		}
 	}

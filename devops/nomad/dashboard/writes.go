@@ -136,11 +136,11 @@ func (d *dashboard) upload(w http.ResponseWriter, r *http.Request) (int, any, er
 	if file == nil {
 		return 400, nil, invalid
 	}
-	data, count, err := normalize(file, d.date)
+	data, count, err := normalize(file)
 	if err != nil {
 		return 400, nil, err
 	}
-	id := snapshot("csv")
+	id := snapshot("csv-latest")
 	key := "source=generator/ingest_date=" + d.date + "/snapshot_id=" + id + "/portfolio.csv"
 	_, err = d.s3.PutObject(r.Context(), "raw", key, bytes.NewReader(data), int64(len(data)), minio.PutObjectOptions{ContentType: "text/csv"})
 	if err != nil {
@@ -154,7 +154,7 @@ func (d *dashboard) upload(w http.ResponseWriter, r *http.Request) (int, any, er
 	return 202, object{"run_id": run.String(), "run_name": name, "profile": fields["profile"], "status": "pending", "deals_count_estimate": count, "message": "Файл принят."}, nil
 }
 
-func normalize(data []byte, date string) ([]byte, int, error) {
+func normalize(data []byte) ([]byte, int, error) {
 	if !utf8.Valid(data) {
 		return nil, 0, errors.New("Сохраните CSV в кодировке UTF-8.")
 	}
@@ -187,11 +187,7 @@ func normalize(data []byte, date string) ([]byte, int, error) {
 		return nil, 0, errors.New("Не хватает колонок: " + strings.Join(missing, ", "))
 	}
 	dt, key := slices.Index(header, "report_dttm"), slices.Index(header, "deal_id")
-	day, err := time.Parse(time.DateOnly, date)
-	if err != nil {
-		return nil, 0, err
-	}
-	dates := []string{date, day.Format("02.01.2006"), day.Format("02/01/2006")}
+	var dates []string
 	seen := map[uint64]bool{}
 	var out bytes.Buffer
 	writer := csv.NewWriter(&out)
@@ -210,8 +206,16 @@ func normalize(data []byte, date string) ([]byte, int, error) {
 			return nil, 0, fmt.Errorf("Проверьте поля и кавычки CSV: %w", err)
 		}
 		line, _ := r.FieldPos(0)
+		if dates == nil {
+			for _, layout := range []string{time.DateOnly, "02.01.2006", "02/01/2006"} {
+				if day, e := time.Parse(layout, strings.TrimSpace(row[dt])); e == nil {
+					dates = []string{day.Format(time.DateOnly), day.Format("02.01.2006"), day.Format("02/01/2006")}
+					break
+				}
+			}
+		}
 		if !slices.Contains(dates, strings.TrimSpace(row[dt])) {
-			return nil, 0, fmt.Errorf("Строка %d. Дата отчёта должна совпадать с датой кривых %s", line, date)
+			return nil, 0, fmt.Errorf("Строка %d. Укажите корректную дату отчёта, единую для всех сделок.", line)
 		}
 		value := strings.TrimSpace(row[key])
 		id, e := strconv.ParseUint(value, 10, 63)
